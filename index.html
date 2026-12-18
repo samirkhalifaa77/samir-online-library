@@ -2405,6 +2405,7 @@
           loadLocal();
           try { window.history.replaceState({ view: "home" }, "", ""); } catch (e) {}
           render();
+                    if (navigator.onLine !== false) initFirebaseLazy();
           if (U.view === "employees" && U.empTab === "att") A.attPrev();
         } catch (err) {
           document.getElementById("app").innerHTML = '<div style="padding:20px;text-align:center">حدث خطأ غير متوقع، أعد تحميل الصفحة.</div>';
