@@ -593,38 +593,47 @@
       });
 
       /* ======================== OPTIONAL NON-BLOCKING FIREBASE ======================== */
-      function initFirebaseLazy(onReady) {
-        if (U.fbMod) { if (onReady) onReady(); return; }
-        try {
-          Promise.all([
-            import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
-            import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
-            import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
-          ]).then(function (mods) {
-            var appMod = mods[0], authMod = mods[1], fsMod = mods[2];
-            var app = appMod.initializeApp(FIREBASE_CFG);
-            U.fbAuth = authMod.getAuth(app);
-            U.fbDb = fsMod.getFirestore(app);
-            U.fbMod = { authMod: authMod, fsMod: fsMod };
-            authMod.onAuthStateChanged(U.fbAuth, function (user) {
-              if (user) {
-                U.cloudOnline = true;
-                U.cloudEmail = user.email || "";
-                syncCloudPull();
-              } else {
-                U.cloudOnline = false;
-                U.cloudEmail = "";
-              }
-              render();
-            });
-            if (onReady) onReady();
-          }).catch(function () {
-            toast("تعذر تحميل السحابة — التطبيق يعمل أوفلاين بنجاح");
-          });
-        } catch (e) {
-          toast("التطبيق يعمل في الوضع الأوفلاين");
-        }
-      }
+            function initFirebaseLazy(onReady) {
+                      if (U.fbMod) { if (onReady) onReady(); return; }
+                              try {
+                                        Promise.all([
+                                                    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+                                                                import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+                                                                            import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+                                                                                      ]).then(function (mods) {
+                                                                                                  var appMod = mods[0], authMod = mods[1], fsMod = mods[2];
+                                                                                                              var app = appMod.initializeApp(FIREBASE_CFG);
+                                                                                                                          U.fbAuth = authMod.getAuth(app);
+                                                                                                                                      U.fbDb = fsMod.getFirestore(app);
+                                                                                                                                                  U.fbMod = { authMod: authMod, fsMod: fsMod };
+
+                                                                                                                                                              var persistPromise = (authMod.setPersistence && authMod.browserLocalPersistence)
+                                                                                                                                                                            ? authMod.setPersistence(U.fbAuth, authMod.browserLocalPersistence).catch(function () {})
+                                                                                                                                                                                          : Promise.resolve();
+
+                                                                                                                                                                                                      persistPromise.then(function () {
+                                                                                                                                                                                                                    authMod.onAuthStateChanged(U.fbAuth, function (user) {
+                                                                                                                                                                                                                                    if (user) {
+                                                                                                                                                                                                                                                      U.cloudOnline = true;
+                                                                                                                                                                                                                                                                        U.cloudEmail = user.email || "";
+                                                                                                                                                                                                                                                                                          syncCloudPull();
+                                                                                                                                                                                                                                                                                                          } else {
+                                                                                                                                                                                                                                                                                                                            U.cloudOnline = false;
+                                                                                                                                                                                                                                                                                                                                              U.cloudEmail = "";
+                                                                                                                                                                                                                                                                                                                                                              }
+                                                                                                                                                                                                                                                                                                                                                                              render();
+                                                                                                                                                                                                                                                                                                                                                                                            });
+                                                                                                                                                                                                                                                                                                                                                                                                          if (onReady) onReady();
+                                                                                                                                                                                                                                                                                                                                                                                                                      });
+                                                                                                                                                                                                                                                                                                                                                                                                                                }).catch(function () {
+                                                                                                                                                                                                                                                                                                                                                                                                                                            toast("تعذر تحميل السحابة — التطبيق يعمل أوفلاين بنجاح");
+                                                                                                                                                                                                                                                                                                                                                                                                                                                      });
+                                                                                                                                                                                                                                                                                                                                                                                                                                                              } catch (e) {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                        toast("التطبيق يعمل في الوضع الأوفلاين");
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      }
+
+            
 
       function syncCloudPush() {
         if (!U.cloudOnline || !U.fbDb || !U.fbMod) return;
