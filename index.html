@@ -1505,4 +1505,61 @@
         openEmpModal: function () { var n = prompt("اسم الموظف:"); var r = Number(prompt("سعر الساعة:")) || 0; if (n) { S.employees.push({ id: uid(), name: n, rate: r }); save("الموظفين", "إضافة موظف"); } },
         openDebtModal: function () { var n = prompt("الاسم:"); var a = Number(prompt("المبلغ:")) || 0; if (n && a) { S.debts.unshift({ id: uid(), date: todayISO(), name: n, dir: "for_me", amount: a, paid: 0 }); save("الديون", "إضافة دين"); } },
         openPayDebt: function (id) { var d = S.debts.find(function (x) { return x.id === id; }); if (!d) return; var a = Number(prompt("المبلغ:")) || 0; d.paid = r2(d.paid + a); addLedger("in", a, "cash", "سداد دين: " + d.name, "debt"); save("الديون", "سداد دين"); },
-        openVaultTx: function (t) { var a = Number(prompt("المبلغ:")) || 0; var n = prompt("البيان:") || ""; if (a) { addLedger(t, a, "cash", n, t === "out" 
+                openVaultTx: function (t) { var a = Number(prompt("المبلغ:")) || 0; var n = prompt("البيان:") || ""; if (a) { addLedger(t, a, "cash", n, t === "out" ? "expense" : "income"); save("الخزنة", "حركة خزنة"); } },
+        openVaultTransfer: function () { toast("استخدم التحويل من سجل الخزنة"); },
+        exportCSV: function () {
+          var rows = [["التاريخ", "النوع", "البيان", "المبلغ"]];
+          S.ledger.forEach(function (l) { rows.push([l.date, l.type === "in" ? "وارد" : "صادر", l.title, l.amount]); });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows.map(function (r) { return r.join(","); }).join("\n")], { type: "text/csv;charset=utf-8;" }));
+          a.download = "كشف-حساب-" + todayISO() + ".csv"; a.click();
+        },
+        printLedger: function () { window.print(); },
+        cloudLogin: function (e) {
+          e.preventDefault();
+          var email = document.getElementById("fb-email").value.trim(), pass = document.getElementById("fb-pass").value;
+          initFirebaseLazy(function () {
+            U.fbMod.authMod.signInWithEmailAndPassword(U.fbAuth, email, pass).then(function () { toast("تم الاتصال"); }).catch(function () { toast("تأكد من البيانات"); });
+          });
+        },
+        cloudSyncNow: function () { syncCloudPush(); toast("تمت المزامنة"); },
+        cloudLogout: function () { if (U.fbAuth) U.fbMod.authMod.signOut(U.fbAuth); U.cloudOnline = false; render(); },
+        saveLibSettings: function (e) {
+          e.preventDefault();
+          S.settings.libName = document.getElementById("st-name").value.trim() || S.settings.libName;
+          S.settings.pin = document.getElementById("st-pin").value.trim() || "1234";
+          S.settings.closePin = document.getElementById("st-cpin").value.trim() || "1234";
+          save("الإعدادات", "تحديث الإعدادات"); toast("تم الحفظ");
+        },
+        exportJSON: function () {
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" }));
+          a.download = "نسخة-مكتبة-سمير-" + todayISO() + ".json"; a.click();
+        },
+        importJSON: function (e) {
+          var f = e.target.files[0]; if (!f) return;
+          if (!confirm("تحذير: الاستيراد سيستبدل البيانات الحالية بالملف المختار. هل أخذت نسخة احتياطية أولاً؟")) return;
+          var r = new FileReader();
+          r.onload = function () { try { S = deepMergeState(JSON.parse(r.result)); applyTheme(); save("الإعدادات", "استيراد نسخة"); toast("تم الاستيراد"); } catch (err) { toast("ملف غير صالح"); } };
+          r.readAsText(f);
+        }
+      };
+
+      /* ======================== BOOT ======================== */
+      document.addEventListener("DOMContentLoaded", function () {
+        try {
+          loadLocal();
+          var h = (window.location.hash || "").replace("#", "") || "home";
+          U.view = h; U.navStack = h === "home" ? ["home"] : ["home", h];
+          render();
+          if (navigator.onLine !== false) initFirebaseLazy();
+        } catch (err) {
+          var el = document.getElementById("app");
+          if (el) el.innerHTML = '<div style="padding:20px;text-align:center;color:#dc2626;font-weight:bold">خطأ في التشغيل:<br>' + String(err && err.message || err) + '</div>';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
+
