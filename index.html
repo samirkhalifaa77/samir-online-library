@@ -2890,5 +2890,67 @@
 })();
 </script>
 <!-- ====== END WHATSAPP FIX ====== -->
+  <!-- ====== ADD PATCH TILES TO HOME & 4-WAY ARROWS ====== -->
+<script>
+(function () {
+  var EXTRA_TILES = [
+    { ico: "⏰", title: "المتأخرات والتنبيهات", sub: "تذكير يوم 24 و 30", cls: "c-red", fn: "openOverdue" },
+    { ico: "💳", title: "أقساط عليّا", sub: "الأهلي / فاليو", cls: "c-blue", fn: "openMyDebts" },
+    { ico: "🛍️", title: "المشتريات والممولين", sub: "ربط برأس المال", cls: "c-gold", fn: "openPurchases" },
+    { ico: "💼", title: "كشف الممولين", sub: "فردي ومجمّع", cls: "c-blue", fn: "openInvestorReport" },
+    { ico: "📆", title: "تقفيل الشهر الشامل", sub: "الأقساط + كاش المكتبة", cls: "c-green", fn: "openMonthlyClosing" },
+    { ico: "🧾", title: "إيصال / كشف عميل", sub: "طباعة وواتساب", cls: "c-green", fn: "openClientReceipts" },
+    { ico: "📅", title: "جدول غير متساوي", sub: "ومقدم مؤجل", cls: "c-gold", fn: "openUnevenSched" },
+    { ico: "📥", title: "تصدير Excel / CSV", sub: "كل الكشوف", cls: "c-green", fn: "openExcelExports" }
+  ];
+
+  function enhanceUI() {
+    var fab = document.getElementById("patch-tools-btn");
+    if (fab) fab.style.display = "none";
+
+    var grid = document.querySelector(".home-grid");
+    if (!grid) return;
+
+    // 1. إضافة خانات الإضافات الـ 8 للواجهة الرئيسية بنفس التصميم الدهبي
+    if (!document.getElementById("patch-home-section")) {
+      var wrap = document.createElement("div");
+      wrap.id = "patch-home-section";
+      wrap.style.marginTop = "14px";
+      wrap.innerHTML =
+        '<div class="home-bar" style="margin-bottom:8px">' +
+          '<span class="c-muted" style="font-size:12px;font-weight:800">الإضافات المطوّرة (8)</span>' +
+        '</div>' +
+        '<div class="home-grid">' +
+          EXTRA_TILES.map(function (t) {
+            return '<div class="tile" onclick="if(window.PATCH&&PATCH.' + t.fn + ')PATCH.' + t.fn + '()">' +
+              '<div class="tile-ico">' + t.ico + '</div>' +
+              '<div class="tile-title">' + t.title + '</div>' +
+              '<div class="tile-sub ' + t.cls + '" style="font-weight:800">' + t.sub + '</div>' +
+            '</div>';
+          }).join("") +
+        '</div>';
+      grid.parentNode.appendChild(wrap);
+    }
+
+    // 2. تحويل أسهم الترتيب إلى 4 اتجاهات (يمين / شمال / فوق / تحت)
+    var arrowBoxes = grid.querySelectorAll(".tile-arrows");
+    arrowBoxes.forEach(function (box, idx) {
+      if (box.dataset.v4) return;
+      box.dataset.v4 = "1";
+      box.innerHTML =
+        '<button onclick="event.stopPropagation();A.moveTile(' + idx + ',-1)" title="يمين">➡️</button>' +
+        '<button onclick="event.stopPropagation();A.moveTile(' + idx + ',1)" title="شمال">⬅️</button>' +
+        '<button onclick="event.stopPropagation();A.moveTile(' + idx + ',-2)" title="فوق">⬆️</button>' +
+        '<button onclick="event.stopPropagation();A.moveTile(' + idx + ',2)" title="تحت">⬇️</button>';
+    });
+  }
+
+  // تعديل حركة الترتيب لتدعم القفز سطر كامل (فوق/تحت) أو خطوة (يمين/شمال)
+  var obs = new MutationObserver(enhanceUI);
+  obs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(enhanceUI, 300);
+})();
+</script>
+<!-- ====== END HOME TILES & ARROWS ====== -->
 </body>
 </html>
