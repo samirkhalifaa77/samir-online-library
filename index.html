@@ -2952,5 +2952,291 @@
 })();
 </script>
 <!-- ====== END HOME TILES & ARROWS ====== -->
+  <!-- ====== IMAGE STATEMENTS & SMS REMINDERS ====== -->
+<script>
+(function () {
+  if (!window.PATCH) return;
+
+  function getSt() {
+    try { return JSON.parse(localStorage.getItem("samir_library_v9_state") || "{}"); } catch (e) { return {}; }
+  }
+  function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  function fn(n) { return r2(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  // 1. إرسال رسالة SMS مباشرة من الموبايل
+  PATCH.sendSMS = function (phone, msg) {
+    var d = String(phone || "").replace(/\D/g, "");
+    var a = document.createElement("a");
+    a.href = "sms:" + d + "?body=" + encodeURIComponent(msg);
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { a.remove(); }, 400);
+  };
+
+  // 2. توليد كشف الحساب كصورة PNG احترافية
+  function drawCard(title, rows, footerNote) {
+    var st = getSt();
+    var libName = (st.settings && st.settings.libName) ? st.settings.libName : "مكتبة أونلاين - إدارة سمير أبو حفصة";
+    var libPhone = (st.settings && st.settings.phone) ? st.settings.phone : "01019940041";
+
+    var w = 720, rowH = 54, h = 230 + rows.length * rowH + 90;
+    var c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    var ctx = c.getContext("2d");
+    ctx.direction = "rtl";
+
+    // خلفية بيضاء وإطار دهبي
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#d4a017";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(12, 12, w - 24, h - 24);
+
+    // الهيدر الكحلي
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(15, 15, w - 30, 130);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "bold 30px sans-serif";
+    ctx.fillText(libName, w / 2, 65);
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "20px sans-serif";
+    ctx.fillText("تليفون: " + libPhone + "  •  التاريخ: " + todayISO(), w / 2, 105);
+
+    // عنوان الكشف
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 26px sans-serif";
+    ctx.fillText(title, w / 2, 190);
+
+    // الجدول
+    var y = 225;
+    rows.forEach(function (r, idx) {
+      ctx.fillStyle = idx % 2 === 0 ? "#f8fafc" : "#ffffff";
+      ctx.fillRect(36, y - 34, w - 72, rowH);
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(36, y - 34, w - 72, rowH);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#475569";
+      ctx.font = "bold 22px sans-serif";
+      ctx.fillText(r[0], w - 56, y);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = r[2] || "#0f172a";
+      ctx.font = "bold 23px sans-serif";
+      ctx.fillText(String(r[1]), 56, y);
+
+      y += rowH;
+    });
+
+    // الفوتر
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#64748b";
+    ctx.font = "19px sans-serif";
+    ctx.fillText(footerNote || "شكراً لتعاملكم مع مكتبة أونلاين", w / 2, h - 38);
+
+    return c;
+  }
+
+  function showImageModal(title, canvas, fileName) {
+    var dataUrl = canvas.toDataURL("image/png");
+    var old = document.getElementById("patch-img-bg");
+    if (old) old.remove();
+    var bg = document.createElement("div");
+    bg.id = "patch-img-bg";
+    bg.style.cssText = "position:fixed;inset:0;z-index:1005;background:rgba(15,23,42,.8);display:flex;align-items:center;justify-content:center;padding:12px;";
+    bg.onclick = function (e) { if (e.target === bg) bg.remove(); };
+    bg.innerHTML =
+      '<div style="width:100%;max-width:460px;background:#fff;border-radius:16px;padding:12px;border:2px solid #d4a017;text-align:center">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+          '<strong style="color:#0f172a">' + esc(title) + '</strong>' +
+          '<button onclick="document.getElementById(\'patch-img-bg\').remove()" style="padding:4px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:800">✕</button>' +
+        '</div>' +
+        '<img src="' + dataUrl + '" style="width:100%;max-height:62vh;object-fit:contain;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:10px">' +
+        '<div style="display:flex;gap:8px">' +
+          '<button id="btn-share-img" class="btn btn-gold" style="flex:1">📤 مشاركة للواتساب</button>' +
+          '<button id="btn-save-img" class="btn btn-green" style="flex:1">💾 حفظ الصورة</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(bg);
+
+    document.getElementById("btn-save-img").onclick = function () {
+      var a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = fileName + ".png";
+      a.click();
+    };
+    document.getElementById("btn-share-img").onclick = function () {
+      canvas.toBlob(function (blob) {
+        var file = new File([blob], fileName + ".png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: title }).catch(function () {});
+        } else {
+          var a = document.createElement("a");
+          a.href = dataUrl;
+          a.download = fileName + ".png";
+          a.click();
+          alert("تم حفظ الصورة على جهازك — يمكنك إرسالها الآن من الواتساب");
+        }
+      }, "image/png");
+    };
+  }
+
+  // كشف صورة للعميل
+  PATCH.clientImg = function (id) {
+    var st = getSt();
+    var c = (st.installments || []).find(function (x) { return x.id === id; });
+    if (!c) return;
+    var rem = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
+    var rows = [
+      ["اسم العميل", c.buyer || "-"],
+      ["رقم الموبايل", c.phone || "-"],
+      ["السلعة / البيان", c.item || "-"],
+      ["إجمالي العقد", fn(c.totalInstallment) + " ج.م", "#0f172a"],
+      ["إجمالي المدفوع", fn(c.paidTotal) + " ج.م", "#16a34a"],
+      ["المتبقي حالياً", fn(rem) + " ج.م", "#dc2626"],
+      ["القسط الشهري", fn(c.monthly) + " ج.م", "#2563eb"],
+      ["موعد القسط القادم", c.nextDue || "-"]
+    ];
+    var cv = drawCard("كشف حساب عميل تقسيط", rows, "يرجى الالتزام بموعد السداد الشهري • شكراً لتعاملكم");
+    showImageModal("كشف حساب: " + c.buyer, cv, "كشف-" + (c.buyer || "عميل"));
+  };
+
+  // كشف صورة للممول
+  PATCH.invImg = function (id) {
+    var st = getSt();
+    var inv = (st.investors || []).find(function (x) { return x.id === id; });
+    if (!inv) return;
+    var cap = Number(inv.capital) || 0, used = 0, share = 0, realized = 0;
+    (st.installments || []).forEach(function (c) {
+      if (c.invId === inv.id) {
+        var pct = (Number(c.invPct) || Number(inv.pct) || 33.33) / 100;
+        var tot = Number(c.totalInstallment) || 0, paid = Number(c.paidTotal) || 0, prof = Number(c.profit) || 0;
+        var ratio = tot > 0 ? Math.min(1, Math.max(0, paid / tot)) : 0;
+        var cost = Number(c.costPrice != null ? c.costPrice : (c.cost != null ? c.cost : (c.retailCash != null ? c.retailCash : 0))) || 0;
+        used = r2(used + cost);
+        share = r2(share + prof * pct);
+        realized = r2(realized + prof * ratio * pct);
+      }
+    });
+    var paidOut = Number(inv.paidOut) || 0;
+    var due = r2(Math.max(0, realized - paidOut));
+    var remCap = r2(Math.max(0, cap - used));
+    var rows = [
+      ["اسم الممول", inv.name || "-"],
+      ["رأس المال الكلي", fn(cap) + " ج.م", "#0f172a"],
+      ["رأس المال المُشغّل", fn(used) + " ج.م", "#2563eb"],
+      ["متبقي رأس المال", fn(remCap) + " ج.م", "#0f172a"],
+      ["إجمالي نصيب الأرباح", fn(share) + " ج.م", "#16a34a"],
+      ["الأرباح المحققة فعلياً", fn(realized) + " ج.م", "#16a34a"],
+      ["المصروف سابقاً", fn(paidOut) + " ج.م", "#64748b"],
+      ["المتبقي للصرف", fn(due) + " ج.م", "#b45309"]
+    ];
+    var cv = drawCard("كشف حساب ممول", rows, "كشف حساب تفصيلي معتمد من إدارة مكتبة أونلاين");
+    showImageModal("كشف ممول: " + inv.name, cv, "ممول-" + (inv.name || "حساب"));
+  };
+
+  // تحديث شاشة المتأخرات لإضافة زر SMS وكشف صورة
+  PATCH.openOverdue = function () {
+    var st = getSt(), today = todayISO();
+    var list = (st.installments || []).filter(function (c) {
+      var rem = r2((Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0));
+      return rem > 0 && c.nextDue && c.nextDue <= today;
+    });
+    var html = '<div style="font-size:12px;margin-bottom:8px;color:var(--muted)">المتأخرات الحالية: <strong>' + list.length + '</strong></div>' +
+      (list.length === 0 ? '<div class="card" style="text-align:center">✅ لا توجد أقساط متأخرة حالياً</div>' :
+      list.map(function (c) {
+        var rem = r2((Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0));
+        var smsMsg = "السلام عليكم أ/ " + (c.buyer || "") + " - تذكير من مكتبة أونلاين بقسط مستحق " + (c.nextDue || "") + " بقيمة " + fn(c.monthly) + " ج.م والمتبقي " + fn(rem) + " ج.م";
+        return '<div class="card" style="margin-bottom:8px;border:1px solid #dc2626">' +
+          '<div class="between"><strong>' + esc(c.buyer) + '</strong><span class="badge b-red">مستحق ' + esc(c.nextDue) + '</span></div>' +
+          '<div style="font-size:12px;margin:4px 0">' + esc(c.item) + ' • القسط: <strong>' + fn(c.monthly) + '</strong> • المتبقي: <strong>' + fn(rem) + '</strong></div>' +
+          '<div class="row" style="flex-wrap:wrap;gap:6px">' +
+            '<button class="btn btn-sm btn-gold" onclick="PATCH.waOverdue(\'' + esc(c.phone || "") + '\',\'' + esc(c.buyer) + '\',' + c.monthly + ',' + rem + ',\'' + esc(c.nextDue) + '\')">💬 واتساب</button>' +
+            '<button class="btn btn-sm btn-blue" onclick="PATCH.sendSMS(\'' + esc(c.phone || "") + '\',\'' + esc(smsMsg) + '\')">📩 رسالة SMS</button>' +
+            '<button class="btn btn-sm btn-green" onclick="PATCH.clientImg(\'' + esc(c.id) + '\')">🖼️ كشف صورة</button>' +
+          '</div>' +
+        '</div>';
+      }).join(""));
+    document.getElementById("patch-modal-bg") && document.getElementById("patch-modal-bg").remove();
+    PATCH.openHub();
+    document.querySelector("#patch-modal-bg strong").textContent = "⏰ المتأخرات والتنبيهات";
+    document.getElementById("patch-modal-body").innerHTML = html;
+  };
+
+  // تحديث شاشة إيصال/كشف عميل لإضافة زر كشف صورة و SMS
+  PATCH.openClientReceipts = function () {
+    var st = getSt();
+    var qEl = document.getElementById("cr-q");
+    var q = qEl ? qEl.value.toLowerCase() : "";
+    var list = (st.installments || []).filter(function (c) {
+      return !q || ((c.buyer || "") + " " + (c.phone || "")).toLowerCase().indexOf(q) !== -1;
+    });
+    var html = '<input id="cr-q" placeholder="🔍 بحث بالاسم أو الموبايل..." oninput="PATCH.openClientReceipts()" value="' + esc(q) + '" style="margin-bottom:10px">' +
+      list.map(function (c) {
+        var rem = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
+        var smsMsg = "كشف حساب مكتبة أونلاين - العميل: " + (c.buyer || "") + " | المدفوع: " + fn(c.paidTotal) + " | المتبقي: " + fn(rem) + " | القسط القادم: " + (c.nextDue || "-");
+        return '<div class="card" style="margin-bottom:8px">' +
+          '<strong>' + esc(c.buyer) + '</strong> — ' + esc(c.item) +
+          '<div style="font-size:11.5px;margin:4px 0">مدفوع: <strong class="c-green">' + fn(c.paidTotal) + '</strong> | متبقي: <strong class="c-red">' + fn(rem) + '</strong> | القسط الجاي: <strong>' + esc(c.nextDue || "-") + '</strong></div>' +
+          '<div class="row" style="flex-wrap:wrap;gap:6px">' +
+            '<button class="btn btn-sm btn-green" onclick="PATCH.clientImg(\'' + esc(c.id) + '\')">🖼️ كشف صورة</button>' +
+            '<button class="btn btn-sm btn-gold" onclick="PATCH.waReceipt(\'' + esc(c.id) + '\')">💬 واتساب</button>' +
+            '<button class="btn btn-sm btn-blue" onclick="PATCH.sendSMS(\'' + esc(c.phone || "") + '\',\'' + esc(smsMsg) + '\')">📩 SMS</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    if (!document.getElementById("patch-modal-bg")) PATCH.openHub();
+    document.querySelector("#patch-modal-bg strong").textContent = "🧾 إيصال / كشف لكل عميل";
+    document.getElementById("patch-modal-body").innerHTML = html || '<div style="text-align:center;color:#64748b">لا يوجد عملاء</div>';
+  };
+
+  // تحديث شاشة كشف الممولين لإضافة زر كشف صورة
+  PATCH.openInvestorReport = function () {
+    var st = getSt();
+    var cards = (st.investors || []).map(function (inv) {
+      var cap = Number(inv.capital) || 0, used = 0, realized = 0;
+      (st.installments || []).forEach(function (c) {
+        if (c.invId === inv.id) {
+          var pct = (Number(c.invPct) || Number(inv.pct) || 33.33) / 100;
+          var tot = Number(c.totalInstallment) || 0, paid = Number(c.paidTotal) || 0, prof = Number(c.profit) || 0;
+          var ratio = tot > 0 ? Math.min(1, Math.max(0, paid / tot)) : 0;
+          var cost = Number(c.costPrice != null ? c.costPrice : (c.cost != null ? c.cost : (c.retailCash != null ? c.retailCash : 0))) || 0;
+          used = r2(used + cost);
+          realized = r2(realized + prof * ratio * pct);
+        }
+      });
+      var due = r2(Math.max(0, realized - (Number(inv.paidOut) || 0)));
+      return '<div class="card" style="margin-bottom:8px;border:1px solid #2563eb">' +
+        '<strong>' + esc(inv.name) + '</strong>' +
+        '<div style="font-size:12px;margin:4px 0">رأس المال: ' + fn(cap) + ' | المشغّل: ' + fn(used) + ' | المحقق: <strong class="c-green">' + fn(realized) + '</strong> | المتبقي له: <strong class="c-gold">' + fn(due) + '</strong></div>' +
+        '<div class="row" style="gap:6px">' +
+          '<button class="btn btn-sm btn-green" onclick="PATCH.invImg(\'' + esc(inv.id) + '\')">🖼️ كشف صورة</button>' +
+          '<button class="btn btn-sm btn-gold" onclick="PATCH.waInvRep(\'' + esc(inv.name) + '\',' + cap + ',' + used + ',' + realized + ',' + due + ')">💬 واتساب</button>' +
+        '</div>' +
+      '</div>';
+    }).join("") || '<div style="color:#64748b;text-align:center">لا يوجد ممولين</div>';
+    if (!document.getElementById("patch-modal-bg")) PATCH.openHub();
+    document.querySelector("#patch-modal-bg strong").textContent = "💼 كشف الممولين";
+    document.getElementById("patch-modal-body").innerHTML =
+      '<div class="row" style="margin-bottom:10px">' +
+        '<button class="btn btn-sm btn-navy" style="flex:1" onclick="PATCH.copyAllInv()">📋 نسخ الكشف المجمّع</button>' +
+        '<button class="btn btn-sm btn-green" style="flex:1" onclick="PATCH.exportInvCSV()">📥 Excel</button>' +
+      '</div>' + cards;
+  };
+})();
+</script>
+<!-- ====== END IMAGE STATEMENTS & SMS ====== -->
 </body>
 </html>
