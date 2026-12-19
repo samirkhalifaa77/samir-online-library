@@ -2860,5 +2860,35 @@
 })();
 </script>
 <!-- ====== END UPGRADE PATCH ====== -->
+  <!-- ====== FIX WHATSAPP DIRECT OPEN & BACK BUTTON ====== -->
+<script>
+(function () {
+  var _origOpen = window.open;
+  window.open = function (url, target, specs) {
+    if (typeof url === "string" && url.indexOf("https://wa.me/") === 0 && /Android/i.test(navigator.userAgent)) {
+      var m = url.match(/^https:\/\/wa\.me\/(\d*)(?:\?(.*))?$/);
+      if (m) {
+        var ph = m[1] || "", qs = m[2] || "";
+        var waUrl = "whatsapp://send?" + (ph ? "phone=" + ph + (qs ? "&" + qs : "") : qs);
+        var a = document.createElement("a");
+        a.href = waUrl;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { a.remove(); }, 500);
+        return null;
+      }
+    }
+    return _origOpen.apply(window, arguments);
+  };
+  try { window.history.pushState({ guard: 1 }, "", ""); } catch (e) {}
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) {
+      try { window.history.pushState({ guard: 1 }, "", ""); } catch (e) {}
+    }
+  });
+})();
+</script>
+<!-- ====== END WHATSAPP FIX ====== -->
 </body>
 </html>
