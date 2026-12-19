@@ -2445,5 +2445,420 @@
       });
     })();
   </script>
+  <!-- ====== SAMIR ONLINE LIBRARY: 10-FEATURE UPGRADE PATCH ====== -->
+<script>
+(function () {
+  "use strict";
+
+  var PATCH_KEY = "samir_library_patch_v1";
+  var P = loadPatch();
+
+  function loadPatch() {
+    try {
+      var d = JSON.parse(localStorage.getItem(PATCH_KEY) || "{}");
+      return {
+        myDebts: Array.isArray(d.myDebts) ? d.myDebts : [],       // أقساط عليّا (الأهلي / فاليو)
+        purchases: Array.isArray(d.purchases) ? d.purchases : [], // المشتريات
+        closings: Array.isArray(d.closings) ? d.closings : [],    // تقفيل الشهر
+        closedMonths: d.closedMonths || {},                       // الشهور المقفلة بـ PIN
+        customSched: d.customSched || {},                         // جداول الأقساط غير المتساوية
+        deferredDown: d.deferredDown || {}                        // المقدم المؤجل
+      };
+    } catch (e) {
+      return { myDebts: [], purchases: [], closings: [], closedMonths: {}, customSched: {}, deferredDown: {} };
+    }
+  }
+  function savePatch() {
+    try { localStorage.setItem(PATCH_KEY, JSON.stringify(P)); } catch (e) {}
+  }
+
+  function getAppState() {
+    try { return JSON.parse(localStorage.getItem("samir_library_v9_state") || "{}"); } catch (e) { return {}; }
+  }
+  function saveAppState(st) {
+    try { localStorage.setItem("samir_library_v9_state", JSON.stringify(st)); } catch (e) {}
+  }
+
+  function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  function fn(n) { return r2(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function openWA(phone, msg) {
+    var d = String(phone || "").replace(/\D/g, "");
+    if (d.startsWith("01") && d.length === 11) d = "2" + d;
+    window.open("https://wa.me/" + d + "?text=" + encodeURIComponent(msg), "_blank");
+  }
+  function copyText(txt) {
+    var ta = document.createElement("textarea");
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); alert("تم النسخ بنجاح"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function downloadCSV(filename, rows) {
+    var csv = "\uFEFF" + rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(",");
+    }).join("\n");
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+  }
+
+  /* ================== 1. إصلاح زرار الرجوع ================== */
+  var backStack = [];
+  window.addEventListener("popstate", function () {
+    var patchModal = document.getElementById("patch-modal-bg");
+    if (patchModal) {
+      patchModal.remove();
+      try { history.pushState({ p: 1 }, "", ""); } catch (e) {}
+      return;
+    }
+    var origModal = document.getElementById("modal-root");
+    if (origModal && origModal.innerHTML.trim() !== "") {
+      if (window.A && window.A.closeModal) window.A.closeModal();
+      return;
+    }
+  });
+
+  function showModal(title, html) {
+    var old = document.getElementById("patch-modal-bg");
+    if (old) old.remove();
+    try { history.pushState({ patchModal: 1 }, "", ""); } catch (e) {}
+    var bg = document.createElement("div");
+    bg.id = "patch-modal-bg";
+    bg.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.68);display:flex;align-items:flex-end;justify-content:center;padding:10px;";
+    bg.onclick = function (e) { if (e.target === bg) bg.remove(); };
+    bg.innerHTML =
+      '<div style="width:100%;max-width:560px;max-height:88vh;overflow-y:auto;background:var(--card,#fff);color:var(--text,#0f172a);border-radius:20px;border:1.5px solid #d4a017;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.35)">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px">' +
+          '<strong style="font-size:15px">' + title + '</strong>' +
+          '<button onclick="document.getElementById(\'patch-modal-bg\').remove()" style="padding:5px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;font-weight:800">✕ إغلاق</button>' +
+        '</div>' +
+        '<div id="patch-modal-body">' + html + '</div>' +
+      '</div>';
+    document.body.appendChild(bg);
+  }
+
+  /* ================== زر عائم صغير لفتح مركز الإضافات الـ 10 ================== */
+  function injectFab() {
+    if (document.getElementById("patch-tools-btn")) return;
+    var btn = document.createElement("button");
+    btn.id = "patch-tools-btn";
+    btn.innerHTML = "⚡ إضافات";
+    btn.style.cssText = "position:fixed;left:12px;bottom:78px;z-index:55;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fde68a;border:1.5px solid #d4a017;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;";
+    btn.onclick = openHub;
+    document.body.appendChild(btn);
+  }
+
+  function openHub() {
+    var d = new Date().getDate();
+    var remind = (d === 24 || d === 30) ? '<div style="background:#fef2f2;color:#dc2626;border:1px solid #dc2626;padding:8px;border-radius:10px;margin-bottom:10px;font-weight:800;font-size:12px">🔔 تذكير اليوم (' + d + '): راجع المتأخرات ومستحقات الممولين وأقساط عليّا!</div>' : '';
+    showModal("⚡ مركز الإضافات المطوّرة", remind +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+        '<button class="btn btn-red" onclick="PATCH.openOverdue()">⏰ المتأخرات والتنبيهات</button>' +
+        '<button class="btn btn-blue" onclick="PATCH.openMyDebts()">💳 أقساط عليّا (أهلي/فاليو)</button>' +
+        '<button class="btn btn-gold" onclick="PATCH.openPurchases()">🛍️ المشتريات والممولين</button>' +
+        '<button class="btn btn-navy" onclick="PATCH.openInvestorReport()">💼 كشف الممولين</button>' +
+        '<button class="btn btn-green" onclick="PATCH.openMonthlyClosing()">📆 تقفيل الشهر الشامل</button>' +
+        '<button class="btn btn-ghost" onclick="PATCH.openClientReceipts()">🧾 إيصال/كشف عميل</button>' +
+        '<button class="btn btn-ghost" onclick="PATCH.openUnevenSched()">📅 جدول غير متساوي</button>' +
+        '<button class="btn btn-green" onclick="PATCH.openExcelExports()">📥 تصدير Excel / CSV</button>' +
+      '</div>'
+    );
+  }
+
+  /* ================== 2. شاشة المتأخرات والتنبيهات (تذكير 24 و 30) ================== */
+  function openOverdue() {
+    var st = getAppState(), today = todayISO();
+    var list = (st.installments || []).filter(function (c) {
+      var rem = r2((Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0));
+      return rem > 0 && c.nextDue && c.nextDue <= today;
+    });
+    var html = '<div style="font-size:12px;margin-bottom:8px;color:var(--muted)">تذكير تلقائي يوم <strong>24 و30</strong> من كل شهر. المتأخرات الحالية: <strong>' + list.length + '</strong></div>' +
+      (list.length === 0 ? '<div class="card" style="text-align:center">✅ لا توجد أقساط متأخرة حالياً</div>' :
+      list.map(function (c) {
+        var rem = r2((Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0));
+        return '<div class="card" style="margin-bottom:8px;border:1px solid #dc2626">' +
+          '<div class="between"><strong>' + esc(c.buyer) + '</strong><span class="badge b-red">مستحق ' + esc(c.nextDue) + '</span></div>' +
+          '<div style="font-size:12px;margin:4px 0">' + esc(c.item) + ' • القسط: <strong>' + fn(c.monthly) + '</strong> • المتبقي: <strong>' + fn(rem) + '</strong></div>' +
+          '<button class="btn btn-sm btn-gold" onclick="PATCH.waOverdue(\'' + esc(c.phone || "") + '\',\'' + esc(c.buyer) + '\',' + c.monthly + ',' + rem + ',\'' + esc(c.nextDue) + '\')">💬 تذكير واتساب</button>' +
+        '</div>';
+      }).join(""));
+    showModal("⏰ شاشة المتأخرات والتنبيهات", html);
+  }
+
+  /* ================== 3. قسم المشتريات وربطه بالممولين ================== */
+  function openPurchases() {
+    var st = getAppState();
+    var invOpts = '<option value="">شخصي 100%</option>' + (st.investors || []).map(function (i) {
+      return '<option value="' + esc(i.id) + '">' + esc(i.name) + '</option>';
+    }).join("");
+    var listHtml = P.purchases.map(function (x, i) {
+      return '<div class="between" style="padding:6px 0;border-bottom:1px solid #e2e8f0;font-size:12px">' +
+        '<div><strong>' + esc(x.item) + '</strong><br><span style="color:#64748b">' + esc(x.date) + ' • ' + esc(x.invName || "شخصي") + '</span></div>' +
+        '<div><strong>' + fn(x.cost) + ' ج.م</strong> <button class="btn btn-sm btn-red" onclick="PATCH.delPurchase(' + i + ')">✕</button></div>' +
+      '</div>';
+    }).join("") || '<div style="color:#64748b;text-align:center">لا توجد مشتريات مسجلة</div>';
+    showModal("🛍️ قسم المشتريات",
+      '<form onsubmit="PATCH.addPurchase(event)" style="margin-bottom:12px">' +
+        '<div class="field"><label class="lbl">الصنف / البضاعة *</label><input id="pp-item" required></div>' +
+        '<div class="grid2"><div class="field"><label class="lbl">التكلفة (ج.م) *</label><input id="pp-cost" type="number" step="0.5" required></div>' +
+        '<div class="field"><label class="lbl">الممول</label><select id="pp-inv">' + invOpts + '</select></div></div>' +
+        '<button class="btn btn-green" style="width:100%">💾 حفظ المشتريات</button>' +
+      '</form>' + listHtml
+    );
+  }
+
+  /* ================== 4. أقساط عليّا (الأهلي / فاليو) ================== */
+  function openMyDebts() {
+    var tot = 0; P.myDebts.forEach(function (d) { if (!d.paid) tot += Number(d.amount) || 0; });
+    var listHtml = P.myDebts.map(function (d, i) {
+      return '<div class="between" style="padding:7px 0;border-bottom:1px solid #e2e8f0;font-size:12px">' +
+        '<div><strong>' + esc(d.source) + ' — ' + esc(d.title) + '</strong><br><span style="color:#64748b">الاستحقاق: ' + esc(d.due) + '</span></div>' +
+        '<div style="display:flex;gap:4px;align-items:center"><strong class="' + (d.paid ? "c-green" : "c-red") + '">' + fn(d.amount) + '</strong>' +
+        '<button class="btn btn-sm ' + (d.paid ? "btn-ghost" : "btn-green") + '" onclick="PATCH.toggleMyDebt(' + i + ')">' + (d.paid ? "✅" : "سداد") + '</button>' +
+        '<button class="btn btn-sm btn-red" onclick="PATCH.delMyDebt(' + i + ')">✕</button></div>' +
+      '</div>';
+    }).join("") || '<div style="color:#64748b;text-align:center">لا توجد التزامات مسجلة</div>';
+    showModal("💳 أقساط عليّا (منفصلة عن العملاء)",
+      '<div class="card" style="text-align:center;margin-bottom:8px">إجمالي غير المسدد: <strong class="c-red">' + fn(tot) + ' ج.م</strong></div>' +
+      '<form onsubmit="PATCH.addMyDebt(event)" style="margin-bottom:10px">' +
+        '<div class="grid2"><div class="field"><label class="lbl">الجهة</label><select id="md-src"><option>الأهلي</option><option>فاليو</option><option>أخرى</option></select></div>' +
+        '<div class="field"><label class="lbl">تاريخ الاستحقاق</label><input id="md-due" type="date" value="' + todayISO() + '"></div></div>' +
+        '<div class="grid2"><div class="field"><label class="lbl">البيان *</label><input id="md-title" required placeholder="موبايل / جهاز"></div>' +
+        '<div class="field"><label class="lbl">المبلغ *</label><input id="md-amt" type="number" step="0.5" required></div></div>' +
+        '<button class="btn btn-blue" style="width:100%">➕ إضافة التزام</button>' +
+      '</form>' + listHtml
+    );
+  }
+
+  /* ================== 5. كشف الممول الفردي والمجمّع ================== */
+  function openInvestorReport() {
+    var st = getAppState();
+    var lines = ["كشف الممولين المجمّع - " + (st.settings ? st.settings.libName : "مكتبة أونلاين"), "التاريخ: " + todayISO(), "-------------------"];
+    var cards = (st.investors || []).map(function (inv) {
+      var cap = Number(inv.capital) || 0, used = 0, share = 0, realized = 0;
+      (st.installments || []).forEach(function (c) {
+        if (c.invId === inv.id) {
+          var pct = (Number(c.invPct) || Number(inv.pct) || 33.33) / 100;
+          var tot = Number(c.totalInstallment) || 0, paid = Number(c.paidTotal) || 0, prof = Number(c.profit) || 0;
+          var ratio = tot > 0 ? Math.min(1, Math.max(0, paid / tot)) : 0;
+          used = r2(used + (Number(c.costPrice) || 0));
+          share = r2(share + prof * pct);
+          realized = r2(realized + prof * ratio * pct);
+        }
+      });
+      var paidOut = Number(inv.paidOut) || 0;
+      var due = r2(Math.max(0, realized - paidOut));
+      lines.push("• " + inv.name + " | رأس مال: " + fn(cap) + " | مشغّل: " + fn(used) + " | محقق: " + fn(realized) + " | متبقي له: " + fn(due));
+      return '<div class="card" style="margin-bottom:8px;border:1px solid #2563eb">' +
+        '<strong>' + esc(inv.name) + '</strong>' +
+        '<div style="font-size:12px;margin:4px 0">رأس المال: ' + fn(cap) + ' | المشغّل: ' + fn(used) + ' | المحقق فعلياً: <strong class="c-green">' + fn(realized) + '</strong> | المتبقي له: <strong class="c-gold">' + fn(due) + '</strong></div>' +
+        '<div class="row"><button class="btn btn-sm btn-gold" onclick="PATCH.waInvRep(\'' + esc(inv.name) + '\',' + cap + ',' + used + ',' + realized + ',' + due + ')">💬 واتساب</button>' +
+        '<button class="btn btn-sm btn-ghost" onclick="PATCH.copyStr(\'' + esc(lines[lines.length - 1]) + '\')">📋 نسخ</button></div>' +
+      '</div>';
+    }).join("") || '<div style="color:#64748b;text-align:center">لا يوجد ممولين</div>';
+    showModal("💼 كشف الممولين الفردي والمجمّع",
+      '<div class="row" style="margin-bottom:10px">' +
+        '<button class="btn btn-sm btn-navy" style="flex:1" onclick="PATCH.copyAllInv()">📋 نسخ الكشف المجمّع</button>' +
+        '<button class="btn btn-sm btn-green" style="flex:1" onclick="PATCH.exportInvCSV()">📥 Excel</button>' +
+      '</div>' + cards
+    );
+  }
+
+  /* ================== 6. المقدم المؤجل وجدول الأقساط غير المتساوي ================== */
+  function openUnevenSched() {
+    var st = getAppState();
+    var opts = (st.installments || []).map(function (c) {
+      return '<option value="' + esc(c.id) + '">' + esc(c.buyer) + ' — ' + esc(c.item) + '</option>';
+    }).join("");
+    showModal("📅 مقدم مؤجل / جدول غير متساوي",
+      '<form onsubmit="PATCH.saveUneven(event)">' +
+        '<div class="field"><label class="lbl">اختر العقد</label><select id="us-id">' + opts + '</select></div>' +
+        '<div class="field"><label class="lbl">مقدم مؤجل (إن وجد)</label><input id="us-def" type="number" step="0.5" placeholder="0"></div>' +
+        '<div class="field"><label class="lbl">قيم الأقساط مفصولة بفاصلة (مثال: 500,500,1000,700)</label><input id="us-vals" placeholder="500,500,1000"></div>' +
+        '<button class="btn btn-green" style="width:100%">💾 حفظ الجدول للعقد</button>' +
+      '</form>'
+    );
+  }
+
+  /* ================== 7. تقفيل الشهر الشامل (الأقساط + مبيعات الكاش) ================== */
+  function openMonthlyClosing(month) {
+    var st = getAppState();
+    var ym = month || todayISO().slice(0, 7);
+    var cashSales = 0, cashProfit = 0;
+    (st.invoices || []).forEach(function (inv) {
+      if (!inv.returned && (inv.date || "").slice(0, 7) === ym) {
+        cashSales = r2(cashSales + (Number(inv.total) || 0));
+        cashProfit = r2(cashProfit + (Number(inv.profit) || 0));
+      }
+    });
+    var instCollected = 0, instProfitRealized = 0;
+    (st.installments || []).forEach(function (c) {
+      var tot = Number(c.totalInstallment) || 0, prof = Number(c.profit) || 0;
+      (c.payments || []).forEach(function (p) {
+        if ((p.date || "").slice(0, 7) === ym) {
+          var amt = Number(p.amount) || 0;
+          instCollected = r2(instCollected + amt);
+          if (tot > 0) instProfitRealized = r2(instProfitRealized + prof * (amt / tot));
+        }
+      });
+    });
+    var expenses = 0;
+    (st.ledger || []).forEach(function (l) {
+      if (l.type === "out" && l.ref === "expense" && (l.date || "").slice(0, 7) === ym) expenses = r2(expenses + (Number(l.amount) || 0));
+    });
+    var netMonth = r2(cashProfit + instProfitRealized - expenses);
+    var locked = !!P.closedMonths[ym];
+    showModal("📆 تقفيل الشهر الشامل (" + ym + ")",
+      '<div class="field"><label class="lbl">اختر الشهر</label><input type="month" value="' + ym + '" onchange="PATCH.openMonthlyClosing(this.value)"></div>' +
+      '<div class="grid2" style="margin-bottom:10px">' +
+        '<div class="kpi"><div class="kl">مبيعات الكاش (المكتبة)</div><div class="kv c-blue">' + fn(cashSales) + '</div></div>' +
+        '<div class="kpi"><div class="kl">ربح الكاش (المكتبة)</div><div class="kv c-green">' + fn(cashProfit) + '</div></div>' +
+        '<div class="kpi"><div class="kl">محصل الأقساط</div><div class="kv c-blue">' + fn(instCollected) + '</div></div>' +
+        '<div class="kpi"><div class="kl">ربح الأقساط المتحقق</div><div class="kv c-green">' + fn(instProfitRealized) + '</div></div>' +
+      '</div>' +
+      '<div class="card" style="text-align:center;margin-bottom:10px">المصروفات: <strong class="c-red">' + fn(expenses) + '</strong><br>صافي ربح الشهر الكلي: <strong style="font-size:19px" class="c-green">' + fn(netMonth) + ' ج.م</strong></div>' +
+      '<div class="row">' +
+        '<button class="btn ' + (locked ? "btn-red" : "btn-navy") + '" style="flex:1" onclick="PATCH.toggleCloseMonth(\'' + ym + '\')">' + (locked ? "🔓 فتح الشهر بـ PIN" : "🔒 قفل الشهر بـ PIN") + '</button>' +
+        '<button class="btn btn-green" onclick="PATCH.exportMonthCSV(\'' + ym + '\',' + cashSales + ',' + cashProfit + ',' + instCollected + ',' + instProfitRealized + ',' + expenses + ',' + netMonth + ')">📥 Excel</button>' +
+      '</div>'
+    );
+  }
+
+  /* ================== 8. إيصال / كشف لكل عميل لوحده ================== */
+  function openClientReceipts() {
+    var st = getAppState();
+    var q = (document.getElementById("cr-q") ? document.getElementById("cr-q").value : "").toLowerCase();
+    var list = (st.installments || []).filter(function (c) {
+      return !q || ((c.buyer || "") + " " + (c.phone || "")).toLowerCase().indexOf(q) !== -1;
+    });
+    var html = '<input id="cr-q" placeholder="🔍 بحث بالاسم أو الموبايل..." oninput="PATCH.openClientReceipts()" value="' + esc(q) + '" style="margin-bottom:10px">' +
+      list.map(function (c) {
+        var rem = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
+        return '<div class="card" style="margin-bottom:8px">' +
+          '<strong>' + esc(c.buyer) + '</strong> — ' + esc(c.item) +
+          '<div style="font-size:11.5px;margin:4px 0">مدفوع: <strong class="c-green">' + fn(c.paidTotal) + '</strong> | متبقي: <strong class="c-red">' + fn(rem) + '</strong> | القسط الجاي: <strong>' + esc(c.nextDue || "-") + '</strong></div>' +
+          '<div class="row">' +
+            '<button class="btn btn-sm btn-gold" onclick="PATCH.waReceipt(\'' + esc(c.id) + '\')">💬 واتساب</button>' +
+            '<button class="btn btn-sm btn-navy" onclick="if(window.A&&A.printInst)A.printInst(\'' + esc(c.id) + '\')">🖨️ طباعة</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    showModal("🧾 إيصال / كشف لكل عميل", html || '<div style="text-align:center;color:#64748b">لا يوجد عملاء</div>');
+  }
+
+  /* ================== 9. تصدير الكشوف Excel / CSV ================== */
+  function openExcelExports() {
+    showModal("📥 تصدير الكشوف Excel (CSV)",
+      '<div style="display:grid;gap:8px">' +
+        '<button class="btn btn-green" onclick="PATCH.exportInstCSV()">📊 تصدير كل عقود الأقساط (CSV)</button>' +
+        '<button class="btn btn-blue" onclick="PATCH.exportInvCSV()">💼 تصدير كشف الممولين (CSV)</button>' +
+        '<button class="btn btn-gold" onclick="if(window.A&&A.exportCSV)A.exportCSV()">📒 تصدير كشف الحساب والخزنة (CSV)</button>' +
+      '</div>'
+    );
+  }
+
+  window.PATCH = {
+    openHub: openHub,
+    openOverdue: openOverdue,
+    openPurchases: openPurchases,
+    openMyDebts: openMyDebts,
+    openInvestorReport: openInvestorReport,
+    openUnevenSched: openUnevenSched,
+    openMonthlyClosing: openMonthlyClosing,
+    openClientReceipts: openClientReceipts,
+    openExcelExports: openExcelExports,
+    copyStr: copyText,
+    waOverdue: function (ph, name, m, rem, due) {
+      openWA(ph, "السلام عليكم أ/ " + name + "\nتذكير بقسطك المستحق بتاريخ " + due + "\nقيمة القسط: " + fn(m) + " ج.م\nإجمالي المتبقي: " + fn(rem) + " ج.م");
+    },
+    addPurchase: function (e) {
+      e.preventDefault();
+      var st = getAppState();
+      var invId = document.getElementById("pp-inv").value;
+      var inv = (st.investors || []).find(function (x) { return x.id === invId; });
+      P.purchases.unshift({ date: todayISO(), item: document.getElementById("pp-item").value.trim(), cost: Number(document.getElementById("pp-cost").value) || 0, invId: invId, invName: inv ? inv.name : "شخصي" });
+      savePatch(); openPurchases();
+    },
+    delPurchase: function (i) { P.purchases.splice(i, 1); savePatch(); openPurchases(); },
+    addMyDebt: function (e) {
+      e.preventDefault();
+      P.myDebts.unshift({ source: document.getElementById("md-src").value, due: document.getElementById("md-due").value, title: document.getElementById("md-title").value.trim(), amount: Number(document.getElementById("md-amt").value) || 0, paid: false });
+      savePatch(); openMyDebts();
+    },
+    toggleMyDebt: function (i) { P.myDebts[i].paid = !P.myDebts[i].paid; savePatch(); openMyDebts(); },
+    delMyDebt: function (i) { P.myDebts.splice(i, 1); savePatch(); openMyDebts(); },
+    waInvRep: function (name, cap, used, real, due) {
+      openWA("", "كشف حساب الممول: " + name + "\nرأس المال: " + fn(cap) + "\nالمشغّل: " + fn(used) + "\nالأرباح المحققة فعلياً: " + fn(real) + "\nالمتبقي للصرف: " + fn(due) + " ج.م");
+    },
+    copyAllInv: function () {
+      var st = getAppState();
+      var lines = ["كشف الممولين المجمّع - " + todayISO()];
+      (st.investors || []).forEach(function (inv) { lines.push("• " + inv.name + " | رأس مال: " + fn(inv.capital)); });
+      copyText(lines.join("\n"));
+    },
+    saveUneven: function (e) {
+      e.preventDefault();
+      var id = document.getElementById("us-id").value;
+      P.deferredDown[id] = Number(document.getElementById("us-def").value) || 0;
+      P.customSched[id] = document.getElementById("us-vals").value.split(",").map(function (s) { return Number(s.trim()) || 0; }).filter(Boolean);
+      savePatch(); alert("تم حفظ الجدول غير المتساوي والمقدم المؤجل بنجاح");
+    },
+    toggleCloseMonth: function (ym) {
+      var st = getAppState();
+      var pin = prompt("أدخل رمز الـ PIN:");
+      if (pin !== String((st.settings && st.settings.pin) || "1234")) { alert("رمز PIN غير صحيح"); return; }
+      P.closedMonths[ym] = !P.closedMonths[ym];
+      savePatch(); openMonthlyClosing(ym);
+    },
+    waReceipt: function (id) {
+      var st = getAppState();
+      var c = (st.installments || []).find(function (x) { return x.id === id; });
+      if (!c) return;
+      var rem = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
+      var msg = "إيصال وكشف حساب - " + (st.settings ? st.settings.libName : "مكتبة أونلاين") +
+        "\nالعميل: " + c.buyer + "\nالسلعة: " + c.item +
+        "\nالمدفوع حتى الآن: " + fn(c.paidTotal) + " ج.م" +
+        "\nالمتبقي: " + fn(rem) + " ج.م" +
+        "\nالقسط الشهري: " + fn(c.monthly) + " ج.م" +
+        "\nموعد القسط القادم: " + (c.nextDue || "-");
+      openWA(c.phone, msg);
+    },
+    exportInstCSV: function () {
+      var st = getAppState();
+      var rows = [["العميل", "الموبايل", "السلعة", "الإجمالي", "المدفوع", "المتبقي", "القسط الشهري", "الاستحقاق القادم"]];
+      (st.installments || []).forEach(function (c) {
+        rows.push([c.buyer, c.phone || "", c.item, c.totalInstallment, c.paidTotal, r2((c.totalInstallment || 0) - (c.paidTotal || 0)), c.monthly, c.nextDue || ""]);
+      });
+      downloadCSV("اقساط-العملاء-" + todayISO() + ".csv", rows);
+    },
+    exportInvCSV: function () {
+      var st = getAppState();
+      var rows = [["الممول", "رأس المال", "النسبة %", "المصروف له"]];
+      (st.investors || []).forEach(function (i) { rows.push([i.name, i.capital, i.pct, i.paidOut || 0]); });
+      downloadCSV("كشف-الممولين-" + todayISO() + ".csv", rows);
+    },
+    exportMonthCSV: function (ym, cs, cp, ic, ip, ex, net) {
+      downloadCSV("تقفيل-شهر-" + ym + ".csv", [
+        ["البند", "القيمة"],
+        ["مبيعات الكاش", cs], ["ربح الكاش", cp],
+        ["محصل الأقساط", ic], ["ربح الأقساط المتحقق", ip],
+        ["المصروفات", ex], ["صافي ربح الشهر", net]
+      ]);
+    }
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", injectFab);
+  else injectFab();
+})();
+</script>
+<!-- ====== END UPGRADE PATCH ====== -->
 </body>
 </html>
