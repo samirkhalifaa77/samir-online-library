@@ -308,6 +308,31 @@
       #print-area table { width: 100%; border-collapse: collapse; margin-top: 10px; }
       #print-area th, #print-area td { border: 1px solid #333; padding: 6px; text-align: right; font-size: 12px; }
     }
+
+    /* ===== NEW: chips + statement sheets ===== */
+    .chip { display:inline-block; background:var(--bg); border:1px solid var(--border); border-radius:999px; padding:2px 8px; font-size:11px; font-weight:800; margin:2px 2px 0 0; }
+    .stmt { background:#fff; color:#0f172a; border-radius:18px; padding:14px; border:1.5px solid #d4a017; box-shadow:var(--shadow); margin-bottom:10px; }
+    body.dark .stmt { background:#0b1120; color:#f8fafc; }
+    .stmt-hdr { text-align:center; border-bottom:2px solid #d4a017; padding-bottom:8px; margin-bottom:10px; }
+    .stmt-lib { font-size:15px; font-weight:900; }
+    .stmt-sub { font-size:14px; font-weight:900; color:#b4830c; margin-top:3px; }
+    .stmt-sub2 { font-size:11px; opacity:.75; margin-top:2px; }
+    .stmt-big { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:10px; }
+    .stmt-big > div { background:rgba(212,160,23,.12); border:1px solid rgba(212,160,23,.35); border-radius:12px; padding:8px; text-align:center; }
+    .stmt-big span { display:block; font-size:11px; opacity:.85; font-weight:800; }
+    .stmt-big strong { display:block; font-size:19px; font-weight:900; margin-top:2px; }
+    .stmt-tbl { width:100%; border-collapse:collapse; font-size:12.5px; margin-bottom:8px; }
+    .stmt-tbl th { background:rgba(15,23,42,.05); font-weight:900; }
+    body.dark .stmt-tbl th { background:rgba(255,255,255,.06); }
+    .stmt-tbl th, .stmt-tbl td { border:1px solid rgba(100,116,139,.35); padding:6px; text-align:right; }
+    .stmt-cols td, .stmt-cols th { font-size:12px; padding:6px 4px; }
+    .stmt-total th, .stmt-total td { font-weight:900; background:rgba(212,160,23,.14); }
+    .stmt-note { font-size:10.5px; opacity:.75; font-weight:700; }
+    .stmt-sec { font-size:13px; font-weight:900; margin:10px 0 6px; color:#b4830c; }
+    .stmt-foot { text-align:center; font-size:11px; opacity:.8; margin-top:10px; border-top:1px dashed rgba(100,116,139,.5); padding-top:8px; }
+    #print-area .stmt { border:none; box-shadow:none; padding:0; margin:0; }
+    #print-area .stmt-tbl th, #print-area .stmt-tbl td { border:1px solid #333; }
+    #print-area .stmt-big > div { border:1px solid #999; }
   </style>
 </head>
 <body>
@@ -334,7 +359,9 @@
         "cashier", "products",
         "employees", "investors",
         "vault", "profits",
-        "reports", "settings"
+        "reports", "settings",
+        "overdue", "purchases",
+        "myinst", "statements"
       ];
 
       function defaultState() {
@@ -349,7 +376,8 @@
             cashierMode: false,
             backupSnoozeUntil: 0,
             tileOrder: DEFAULT_TILES.slice(),
-            email: "samirkhalifaa77@gmail.com"
+            email: "samirkhalifaa77@gmail.com",
+            closePin: ""
           },
           vault: {
             cash: 0,
@@ -368,7 +396,10 @@
           attendance: [],
           investors: [],
           ledger: [],
-          audit: []
+          audit: [],
+          purchases: [],
+          myInst: [],
+          closings: []
         };
       }
 
@@ -397,7 +428,8 @@
         prodF: "all", prodQ: "", prodEditId: null,
         debtF: "all", debtQ: "",
         empTab: "att", empF: "all", empMonth: todayISO().slice(0, 7),
-        repF: "all", repQ: "", repTab: "ledger"
+        repF: "all", repQ: "", repTab: "ledger",
+        purQ: "", stmtTab: "single", stmtInv: "", closeMonth: ""
       };
 
       function deepMergeState(raw) {
@@ -405,11 +437,12 @@
         if (!raw || typeof raw !== "object") return def;
         var out = Object.assign({}, def, raw);
         out.settings = Object.assign({}, def.settings, raw.settings || {});
-        if (!Array.isArray(out.settings.tileOrder) || out.settings.tileOrder.length !== DEFAULT_TILES.length) {
-          out.settings.tileOrder = DEFAULT_TILES.slice();
-        }
+        if (!Array.isArray(out.settings.tileOrder)) out.settings.tileOrder = DEFAULT_TILES.slice();
+        var _ord = out.settings.tileOrder.filter(function (k) { return DEFAULT_TILES.indexOf(k) !== -1; });
+        DEFAULT_TILES.forEach(function (k) { if (_ord.indexOf(k) === -1) _ord.push(k); });
+        out.settings.tileOrder = _ord;
         out.vault = Object.assign({}, def.vault, raw.vault || {});
-        ["installments","products","invoices","heldCarts","shifts","debts","employees","attendance","investors","ledger","audit"].forEach(function (k) {
+        ["installments","products","invoices","heldCarts","shifts","debts","employees","attendance","investors","ledger","audit","purchases","myInst","closings"].forEach(function (k) {
           if (!Array.isArray(out[k])) out[k] = [];
         });
         return out;
@@ -540,55 +573,93 @@
         };
       }
 
-      /* ======================== SMART BACK NAVIGATION ======================== */
+      /* ======================== SMART BACK NAVIGATION (hash based) ======================== */
+      var NAV = { ignore: 0 };
+      var KNOWN_VIEWS = ["home", "installments", "cashier", "products", "employees", "debts", "investors",
+        "vault", "profits", "reports", "settings", "overdue", "purchases", "myinst", "statements"];
+
+      function hashView() {
+        return String(location.hash || "").replace(/^#\/?/, "");
+      }
+      function writeHash(view, replace) {
+        var h = "#/" + view;
+        if (location.hash === h) return;
+        if (replace) {
+          try { window.history.replaceState({ view: view }, "", h); } catch (e) {}
+          return;
+        }
+        NAV.ignore++;
+        try { location.hash = h; } catch (e) { NAV.ignore--; }
+      }
       function go(view) {
-        if (S.settings.cashierMode && ["profits", "investors", "settings"].indexOf(view) !== -1) {
+        if (S.settings.cashierMode && ["profits", "investors", "settings", "statements"].indexOf(view) !== -1) {
           toast("مقفل في وضع الكاشير — أدخل رمز الإدارة أولاً");
           return;
         }
-        U.modal = null;
+        if (U.modal) { U.modal = null; renderModal(); }
         if (view === "home") {
           U.view = "home";
           U.navStack = ["home"];
-        } else {
-          if (U.view !== view) {
-            U.navStack.push(view);
-            U.view = view;
-          }
+        } else if (U.view !== view) {
+          U.navStack.push(view);
+          U.view = view;
         }
-        try { window.history.pushState({ view: U.view }, "", ""); } catch (e) {}
+        writeHash(U.view, false);
         render();
         window.scrollTo(0, 0);
       }
 
       function goBack() {
-        if (U.modal) {
-          U.modal = null;
-          renderModal();
-          return;
-        }
+        if (U.modal) { U.modal = null; renderModal(); writeHash(U.view, true); return; }
         if (U.navStack.length > 1) {
           U.navStack.pop();
           U.view = U.navStack[U.navStack.length - 1] || "home";
           render();
+          writeHash(U.view, true);
           window.scrollTo(0, 0);
         } else if (U.view !== "home") {
           U.view = "home";
           U.navStack = ["home"];
           render();
+          writeHash("home", true);
+          window.scrollTo(0, 0);
         } else {
           var now = Date.now();
           if (now - U.backExitArmed < 2500) {
             toast("أنت بالفعل على الشاشة الرئيسية");
           } else {
             U.backExitArmed = now;
-            toast("أنت على الرئيسية — اضغط مرة أخرى للخروج");
-            try { window.history.pushState({ view: "home" }, "", ""); } catch (e) {}
+            toast("أنت على الرئيسية — اضغط رجوع مرة أخرى للخروج");
           }
+          writeHash("home", true);
         }
       }
 
-      window.addEventListener("popstate", function () {
+      /* زر الرجوع في الموبايل: يقفل النافذة المفتوحة أو يرجع للشاشة السابقة */
+      window.addEventListener("hashchange", function () {
+        if (NAV.ignore > 0) { NAV.ignore--; return; }
+        var v = hashView();
+        if (U.modal) {
+          U.modal = null;
+          renderModal();
+          NAV.ignore++;
+          try { window.history.forward(); } catch (e) { NAV.ignore--; }
+          setTimeout(function () {
+            if (location.hash !== "#/" + U.view) { NAV.ignore = 0; writeHash(U.view, true); }
+          }, 150);
+          return;
+        }
+        if (v === U.view) return;
+        if (v && v !== U.view && KNOWN_VIEWS.indexOf(v) !== -1) {
+          var i = U.navStack.lastIndexOf(v);
+          if (i >= 0) {
+            U.navStack = U.navStack.slice(0, i + 1);
+            U.view = v;
+            render();
+            window.scrollTo(0, 0);
+            return;
+          }
+        }
         goBack();
       });
 
@@ -713,23 +784,26 @@
       function calcProfitsSummary() {
         var posProfit = 0;
         S.invoices.forEach(function (inv) { if (!inv.returned) posProfit += Number(inv.profit) || 0; });
-        var instProfit = 0, investorShare = 0;
+        var instProfit = 0, investorShare = 0, instIncomplete = 0;
         S.installments.forEach(function (c) {
-          var p = Number(c.profit) || 0;
-          instProfit += p;
-          if (c.invId && Number(c.invPct) > 0) investorShare += r2(p * (Number(c.invPct) / 100));
+          var rr = ncRealized(c);
+          if (rr.incomplete) { instIncomplete++; return; }
+          instProfit += rr.amount;
+          if (c.invId) investorShare += rr.amount / 3;
         });
         var expenses = 0;
         S.ledger.forEach(function (l) { if (l.type === "out" && l.ref === "expense") expenses += Number(l.amount) || 0; });
         var totalGross = r2(posProfit + instProfit);
         var mgmtNet = r2(totalGross - investorShare - expenses);
-        return { posProfit: r2(posProfit), instProfit: r2(instProfit), investorShare: r2(investorShare), expenses: r2(expenses), mgmtNet: mgmtNet };
+        return { posProfit: r2(posProfit), instProfit: r2(instProfit), investorShare: r2(investorShare), expenses: r2(expenses), mgmtNet: mgmtNet, instIncomplete: instIncomplete };
       }
 
       /* ======================== RENDER CORE ======================== */
       function render() {
         var app = document.getElementById("app");
         if (!app) return;
+        var _ae = document.activeElement, _fid = (_ae && _ae.id) ? _ae.id : null, _sel = null;
+        try { if (_fid && _ae.selectionStart != null) _sel = _ae.selectionStart; } catch (e) {}
         var content = "";
         switch (U.view) {
           case "installments": content = vInstallments(); break;
@@ -742,10 +816,20 @@
           case "profits": content = vProfits(); break;
           case "reports": content = vReports(); break;
           case "settings": content = vSettings(); break;
+          case "overdue": content = vOverdue(); break;
+          case "purchases": content = vPurchases(); break;
+          case "myinst": content = vMyInst(); break;
+          case "statements": content = vStatements(); break;
           default: content = vHome(); break;
         }
         app.innerHTML = '<div class="wrap">' + vHeader() + content + '</div>' + vBottomNav();
         renderModal();
+        if (_fid) {
+          var _el = document.getElementById(_fid);
+          if (_el && _el.focus) {
+            try { _el.focus(); if (_sel != null && _el.setSelectionRange) _el.setSelectionRange(_sel, _sel); } catch (e) {}
+          }
+        }
       }
 
       function renderModal() {
@@ -814,6 +898,8 @@
       /* ======================== HOME (2x5 GOLD GRID) ======================== */
       function vHome() {
         var m = getHomeMetrics();
+        var nt = ncTotals(S);
+        var nm = ncMyStat(S, ncMonthOf(ncToday()));
         var showBackup = Date.now() > (Number(S.settings.backupSnoozeUntil) || 0);
         var backupHtml = showBackup ? (
           '<div class="backup-card">' +
@@ -835,11 +921,15 @@
           vault:        { ico: "💰", title: "الخزنة", val: fm(m.vaultTot), cls: "c-green", sub: "سيولة 4 حسابات" },
           profits:      { ico: "📈", title: "الأرباح والتصفية", val: fm(m.netProfit), cls: m.netProfit >= 0 ? "c-green" : "c-red", sub: "صافي الربح" },
           reports:      { ico: "📊", title: "كشف الحساب", val: '<span class="num-priv">' + m.ledgerCount + '</span>', cls: "c-blue", sub: "حركة مسجلة" },
-          settings:     { ico: "☁️", title: "الإعدادات والسحابة", val: U.cloudOnline ? "متصل" : "أوفلاين", cls: U.cloudOnline ? "c-green" : "c-gold", sub: "المزامنة والنسخ" }
+          settings:     { ico: "☁️", title: "الإعدادات والسحابة", val: U.cloudOnline ? "متصل" : "أوفلاين", cls: U.cloudOnline ? "c-green" : "c-gold", sub: "المزامنة والنسخ" },
+          overdue:      { ico: "⚠️", title: "المتأخرات والتنبيهات", val: fm(nt.overdueAmount), cls: nt.overdueCount ? "c-red" : "c-green", sub: nt.overdueCount + " عميل متأخر" },
+          purchases:    { ico: "🛍️", title: "المشتريات والممولين", val: fm(nPur().reduce(function (a, p) { return a + (Number(p.amount) || 0); }, 0)), cls: "c-blue", sub: nPur().length + " عملية شراء" },
+          myinst:       { ico: "🏦", title: "أقساط عليّا", val: fm(r2(nm.ahlyMonthly + nm.valuMonthly)), cls: "c-red", sub: "التزام شهري (أهلي/فاليو)" },
+          statements:   { ico: "📑", title: "كشوف الممولين", val: fm(nt.realized), cls: "c-green", sub: "الربح المتحقق" }
         };
 
         var bar = '<div class="home-bar">' +
-          '<span class="c-muted" style="font-size:12px;font-weight:800">' + (U.reorderMode ? "اضغط على خانتين للتبديل أو استخدم الأسهم" : "الأقسام الرئيسية (10)") + '</span>' +
+          '<span class="c-muted" style="font-size:12px;font-weight:800">' + (U.reorderMode ? "اضغط على خانتين للتبديل أو استخدم الأسهم" : "الأقسام الرئيسية (" + S.settings.tileOrder.length + ")") + '</span>' +
           (U.reorderMode
             ? '<button class="btn btn-sm btn-green" onclick="A.saveOrder()">✅ حفظ الترتيب</button>'
             : '<button class="btn btn-sm btn-ghost" onclick="A.toggleReorder()">🔀 ترتيب الخانات</button>') +
@@ -863,7 +953,7 @@
           '</div>';
         }).join("");
 
-        return backupHtml + bar + '<div class="home-grid">' + tiles + '</div>';
+        return backupHtml + ncHomeCard() + bar + '<div class="home-grid">' + tiles + '</div>';
       }
 
       /* ======================== 1. INSTALLMENTS ======================== */
@@ -881,7 +971,7 @@
           if (U.instF === "active" && rem <= 0) return false;
           if (U.instF === "overdue" && !(rem > 0 && c.nextDue && c.nextDue <= today)) return false;
           if (U.instF === "done" && rem > 0) return false;
-          if (U.instQ && ((c.buyer || "") + " " + (c.phone || "") + " " + (c.item || "")).toLowerCase().indexOf(U.instQ.toLowerCase()) === -1) return false;
+          if (U.instQ && !nMatch(U.instQ, (c.buyer || "") + " " + (c.phone || "") + " " + (c.item || ""))) return false;
           return true;
         });
 
@@ -901,7 +991,11 @@
               return '<button class="tab' + (U.instF === f[0] ? ' act' : '') + '" onclick="A.setF(\'instF\',\'' + f[0] + '\')">' + f[1] + '</button>';
             }).join("") +
           '</div>' +
-          '<input placeholder="🔍 بحث باسم العميل أو الهاتف أو السلعة..." value="' + esc(U.instQ) + '" oninput="A.setF(\'instQ\',this.value)" style="margin-bottom:10px">' +
+          '<div class="row" style="margin-bottom:10px">' +
+            '<input id="inst-q" placeholder="🔍 بحث بالاسم أو رقم الموبايل..." value="' + esc(U.instQ) + '" oninput="A.setF(\'instQ\',this.value)" style="flex:1">' +
+            (U.instQ ? '<button class="btn btn-sm btn-ghost" onclick="A.setF(\'instQ\',\'\')">✕</button>' : '') +
+          '</div>' +
+          (U.instQ ? '<div class="c-muted" style="font-size:11.5px;margin-bottom:8px">نتائج البحث: <strong>' + list.length + '</strong> عقد</div>' : '') +
           (list.length === 0 ? '<div class="card" style="text-align:center;color:var(--muted);padding:22px">لا توجد عقود تقسيط مطابقة</div>' :
           list.map(function (c) {
             var rem = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
@@ -912,7 +1006,7 @@
                 '<div><strong>' + esc(c.buyer) + '</strong> <span class="c-muted" style="font-size:11px">' + esc(c.phone || "") + '</span></div>' +
                 statusBadge +
               '</div>' +
-              '<div style="font-size:12px;margin-bottom:6px">📦 <strong>' + esc(c.item) + '</strong> • المدة: ' + c.months + ' شهر • فائدة ' + c.ratePct + '%' + (c.invName ? ' • ممول: ' + esc(c.invName) : '') + '</div>' +
+              '<div style="font-size:12px;margin-bottom:6px">📦 <strong>' + esc(c.item) + '</strong> • المدة: ' + c.months + ' شهر • فائدة ' + (c.ratePct || (Number(c.downPayment) > 0 ? 25 : 30)) + '%' + (c.invName ? ' • ممول: ' + esc(c.invName) : '') + '</div>' +
               '<div class="grid3" style="background:var(--bg);padding:8px;border-radius:10px;font-size:11px;text-align:center;margin-bottom:8px">' +
                 '<div>إجمالي القسط<br><strong>' + fn(c.totalInstallment) + '</strong></div>' +
                 '<div>المحصل<br><strong class="c-green">' + fn(c.paidTotal) + '</strong></div>' +
@@ -1431,11 +1525,11 @@
           '<div class="kpi gold-box" style="margin-bottom:10px"><div class="kl">صافي ربح الإدارة النهائي</div><div class="kv ' + (p.mgmtNet >= 0 ? 'c-green' : 'c-red') + '" style="font-size:24px">' + fm(p.mgmtNet) + '</div></div>' +
           '<div class="grid2" style="margin-bottom:10px">' +
             '<div class="kpi"><div class="kl">أرباح كاشير المكتبة</div><div class="kv c-green">' + fm(p.posProfit) + '</div></div>' +
-            '<div class="kpi"><div class="kl">أرباح عقود التقسيط</div><div class="kv c-blue">' + fm(p.instProfit) + '</div></div>' +
+            '<div class="kpi"><div class="kl">أرباح العقود المتحققة</div><div class="kv c-blue">' + fm(p.instProfit) + '</div></div>' +
             '<div class="kpi"><div class="kl">نصيب الممولين</div><div class="kv c-gold">' + fm(p.investorShare) + '</div></div>' +
             '<div class="kpi"><div class="kl">إجمالي المصروفات</div><div class="kv c-red">' + fm(p.expenses) + '</div></div>' +
           '</div>' +
-          '<div class="card" style="font-size:12.5px"><strong>ملخص التصفية</strong><p class="c-muted" style="margin:6px 0 0">يتم احتساب صافي الربح تلقائياً من أرباح فواتير الكاشير + أرباح عقود التقسيط بعد خصم نصيب الممولين والمصروفات المسجلة بالخزنة.</p></div>';
+          '<div class="card" style="font-size:12.5px"><strong>ملخص التصفية</strong><p class="c-muted" style="margin:6px 0 0">صافي الربح = أرباح فواتير الكاشير + الربح المتحقق من العقود (مع التحصيل) بعد خصم نصيب الممولين (التلت) والمصروفات. مفيش ربح متوقع محسوب هنا.</p>' + (p.instIncomplete ? '<p class="c-gold" style="margin:6px 0 0;font-weight:800">⚠️ ' + p.instIncomplete + ' عقد تكلفته غير مسجلة — ربحة غير مكتمل ومش محسوب.</p>' : '') + '</div>';
       }
 
       /* ======================== 9. REPORTS & STATEMENTS ======================== */
@@ -1498,6 +1592,7 @@
               '<div class="field"><label class="lbl">رقم التواصل</label><input id="st-phone" value="' + esc(S.settings.libPhone) + '"></div>' +
               '<div class="field"><label class="lbl">رمز وضع الإدارة (PIN)</label><input id="st-pin" value="' + esc(S.settings.pin) + '"></div>' +
             '</div>' +
+            '<div class="field"><label class="lbl">كلمة سر تقفيل الشهر</label><input id="st-closepin" value="' + esc(S.settings.closePin || "") + '" placeholder="اتركها فاضية = نفس رمز PIN"></div>' +
             '<div class="field"><label class="lbl">العنوان</label><input id="st-addr" value="' + esc(S.settings.libAddr) + '"></div>' +
             '<button class="btn btn-gold" style="width:100%">💾 حفظ الإعدادات</button>' +
           '</form>' +
@@ -1509,6 +1604,742 @@
             '</div>' +
             '<button class="btn btn-red" style="width:100%" onclick="A.confirmReset()">🗑️ مسح جميع البيانات (إعادة ضبط)</button>' +
           '</div>';
+      }
+
+/* ===== NCORE:BEGIN (pure calc core - no DOM, testable) ===== */
+      function ncR2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+      function ncPad(n) { return String(n).padStart(2, "0"); }
+      function ncISO(d) { return d.getFullYear() + "-" + ncPad(d.getMonth() + 1) + "-" + ncPad(d.getDate()); }
+      function ncToday() { return ncISO(new Date()); }
+      function ncAddMonths(dateStr, m) {
+        var p = String(dateStr || ncToday()).split("-");
+        var y = Number(p[0]) || new Date().getFullYear();
+        var mo = (Number(p[1]) || 1) - 1 + Number(m || 0);
+        var d = new Date(y, mo, Number(p[2] || 1));
+        return ncISO(d);
+      }
+      function ncDaysBetween(a, b) {
+        var pa = String(a).split("-"), pb = String(b).split("-");
+        var ta = Date.UTC(Number(pa[0]), Number(pa[1]) - 1, Number(pa[2] || 1));
+        var tb = Date.UTC(Number(pb[0]), Number(pb[1]) - 1, Number(pb[2] || 1));
+        return Math.round((ta - tb) / 86400000);
+      }
+      function ncMonthOf(d) { return String(d || "").slice(0, 7); }
+      function ncMonthLabel(ym) {
+        var p = String(ym || "").split("-");
+        return (p[1] || "") + "/" + (p[0] || "");
+      }
+      function ncLastDayOfMonth(ym) {
+        var p = String(ym).split("-");
+        return new Date(Number(p[0]), Number(p[1]), 0).getDate();
+      }
+
+      /* ---- down payment state ---- */
+      function ncDownPaid(c) {
+        if (c.downPaid === true || c.downPaid === false) return !!c.downPaid;
+        var down = Math.max(0, Number(c.downPayment) || 0);
+        if (down <= 0) return true;
+        return (Number(c.paidTotal) || 0) >= down;
+      }
+
+      /* ---- first installment due date ---- */
+      function ncFirstDue(c) {
+        if (c.firstDue) return c.firstDue;
+        var down = Math.max(0, Number(c.downPayment) || 0);
+        var paid = Math.max(0, Number(c.paidTotal) || 0);
+        var paidInst = Math.max(0, paid - (ncDownPaid(c) ? down : 0));
+        var m = Number(c.monthly) || 0;
+        var n = m > 0 ? Math.round(paidInst / m) : 0;
+        var base = c.nextDue || c.date || ncToday();
+        return ncAddMonths(base, -n);
+      }
+
+      /* ---- installment schedule (custom or auto whole-number split) ---- */
+      function ncSchedule(c) {
+        var months = Math.max(1, Math.round(Number(c.months) || 1));
+        var down = Math.max(0, Number(c.downPayment) || 0);
+        var inst = ncR2(Math.max(0, (Number(c.totalInstallment) || 0) - down));
+        var out = [], i, sum;
+        if (Array.isArray(c.schedule) && c.schedule.length === months) {
+          for (i = 0; i < months; i++) out.push(ncR2(Number(c.schedule[i]) || 0));
+          sum = ncR2(out.reduce(function (a, b) { return a + b; }, 0));
+          if (sum <= 0) out = [];
+          else return out;
+        }
+        var m = Number(c.monthly) || 0;
+        if (m <= 0) m = ncR2(inst / months);
+        for (i = 0; i < months; i++) out.push(ncR2(m));
+        sum = ncR2(out.reduce(function (a, b) { return a + b; }, 0));
+        var diff = ncR2(inst - sum);
+        if (Math.abs(diff) >= 0.01) out[0] = ncR2(out[0] + diff);
+        return out;
+      }
+
+      /* ---- every due item of a contract, oldest first ---- */
+      function ncDueItems(c) {
+        var items = [];
+        var down = Math.max(0, Number(c.downPayment) || 0);
+        var first = ncFirstDue(c);
+        if (down > 0 && !ncDownPaid(c)) {
+          items.push({ kind: "down", n: 0, label: "المقدم", due: c.downDue || ncAddMonths(first, -1), amount: down });
+        }
+        var sch = ncSchedule(c);
+        for (var i = 0; i < sch.length; i++) {
+          items.push({ kind: "inst", n: i + 1, label: "قسط " + (i + 1), due: ncAddMonths(first, i), amount: sch[i] });
+        }
+        items.sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
+        return items;
+      }
+
+      /* ---- paid toward the due items (down payment excluded when already paid) ---- */
+      function ncPaidToList(c) {
+        var down = Math.max(0, Number(c.downPayment) || 0);
+        var paid = Math.max(0, Number(c.paidTotal) || 0);
+        return ncR2(Math.max(0, paid - (ncDownPaid(c) ? down : 0)));
+      }
+
+      /* ---- full walk: overdue, next due, remaining ---- */
+      function ncWalk(c, today) {
+        today = today || ncToday();
+        var total = Number(c.totalInstallment) || 0;
+        var paidTotal = Number(c.paidTotal) || 0;
+        var remaining = ncR2(Math.max(0, total - paidTotal));
+        var down = Math.max(0, Number(c.downPayment) || 0);
+        var downUnpaid = down > 0 && !ncDownPaid(c);
+        var first = ncFirstDue(c);
+        var sch = ncSchedule(c);
+        var downDue = c.downDue || ncAddMonths(first, -1);
+        var paidList = ncPaidToList(c);
+        var items = [], i, due;
+        for (i = 0; i < sch.length; i++) {
+          due = ncAddMonths(first, i);
+          items.push({ kind: "inst", n: i + 1, label: "قسط " + (i + 1), due: due, amount: sch[i] });
+        }
+        var idx = 0;
+        if (c.nextDue) {
+          idx = items.length;
+          for (i = 0; i < items.length; i++) { if (items[i].due >= c.nextDue) { idx = i; break; } }
+        }
+        var cumBefore = 0;
+        for (i = 0; i < idx; i++) cumBefore = ncR2(cumBefore + items[i].amount);
+        var effPaid = Math.max(paidList, cumBefore);
+        var overdueCount = 0, firstOverdue = null;
+        if (downUnpaid && downDue <= today) { overdueCount++; firstOverdue = { due: downDue, label: "المقدم" }; }
+        var cum = cumBefore, dueNow = cumBefore, next = null;
+        for (i = idx; i < items.length; i++) {
+          cum = ncR2(cum + items[i].amount);
+          if (items[i].due <= today) {
+            dueNow = cum;
+            if (cum > effPaid + 0.001) { overdueCount++; if (!firstOverdue) firstOverdue = items[i]; }
+          } else if (!next && cum > effPaid + 0.001) { next = items[i]; }
+        }
+        var overdueAmount = ncR2(Math.max(0, dueNow - effPaid));
+        if (downUnpaid && downDue <= today) overdueAmount = ncR2(overdueAmount + down);
+        var cand = [];
+        if (downUnpaid && remaining > 0) cand.push({ due: downDue, amount: down, label: "المقدم" });
+        if (next && remaining > 0) cand.push(next);
+        if (!cand.length && remaining > 0 && items.length) cand.push(items[items.length - 1]);
+        cand.sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
+        if (overdueAmount > remaining) overdueAmount = remaining;
+        if (remaining <= 0) { overdueAmount = 0; overdueCount = 0; firstOverdue = null; cand = []; }
+        return {
+          items: items, paidList: paidList, remaining: remaining,
+          overdueCount: overdueCount, overdueAmount: overdueAmount,
+          daysLate: firstOverdue ? Math.max(0, ncDaysBetween(today, firstOverdue.due)) : 0,
+          firstOverdueDue: firstOverdue ? firstOverdue.due : "",
+          nextDue: cand.length ? cand[0].due : "",
+          nextAmount: cand.length ? cand[0].amount : 0,
+          nextLabel: cand.length ? (cand[0].label || "قسط") : "",
+          isLate: overdueAmount > 0,
+          isDone: remaining <= 0
+        };
+      }
+
+      /* ---- realized profit: only what was actually collected ---- */
+      function ncRealized(c) {
+        var cost = Number(c.costPrice) || 0;
+        var tot = Number(c.totalInstallment) || 0;
+        var prof = (c.profit === undefined || c.profit === null || c.profit === "") ? ncR2(tot - cost) : (Number(c.profit) || 0);
+        if (!cost || !tot) return { incomplete: true, amount: 0, ratio: 0 };
+        var paid = Math.min(Number(c.paidTotal) || 0, tot);
+        var ratio = tot > 0 ? prof / tot : 0;
+        return { incomplete: false, amount: ncR2(ratio * paid), ratio: ratio, paid: paid, total: tot, profit: prof };
+      }
+
+      /* ---- per-investor statement ---- */
+      function ncInvStat(S, inv) {
+        var capTotal = 0;
+        (S.investors || []).forEach(function (i) { capTotal += Number(i.capital) || 0; });
+        var capital = Number(inv.capital) || 0;
+        var purchases = 0, purchCount = 0;
+        (S.purchases || []).forEach(function (p) { if (p.invId === inv.id) { purchases += Number(p.amount) || 0; purchCount++; } });
+        var contracts = [], total = 0, collected = 0, realized = 0, incomplete = 0;
+        (S.installments || []).forEach(function (c) {
+          if (c.invId !== inv.id) return;
+          contracts.push(c);
+          total += Number(c.totalInstallment) || 0;
+          collected += Number(c.paidTotal) || 0;
+          var r = ncRealized(c);
+          if (r.incomplete) incomplete++; else realized += r.amount;
+        });
+        var invShare = ncR2(realized / 3);
+        var paidOut = Number(inv.paidOut) || 0;
+        return {
+          id: inv.id, name: inv.name, phone: inv.phone || "", capital: ncR2(capital),
+          capPct: capTotal > 0 ? ncR2((capital / capTotal) * 100) : 0, capTotal: ncR2(capTotal),
+          deposits: inv.deposits || [],
+          purchases: ncR2(purchases), purchCount: purchCount,
+          contractCount: contracts.length, contractsTotal: ncR2(total), collected: ncR2(collected),
+          realized: ncR2(realized), invShare: invShare, myShare: ncR2(realized - invShare),
+          paidOut: ncR2(paidOut), dueToInv: ncR2(invShare - paidOut),
+          cashBefore: ncR2(capital - purchases), cashNow: ncR2(capital - purchases + collected - paidOut),
+          incomplete: incomplete
+        };
+      }
+
+      /* ---- totals across all contracts ---- */
+      function ncTotals(S) {
+        var t = { count: 0, total: 0, paid: 0, remaining: 0, realized: 0, invShare: 0, myShare: 0, incomplete: 0, overdueAmount: 0, overdueCount: 0, doneCount: 0, donePaid: 0 };
+        var today = ncToday();
+        (S.installments || []).forEach(function (c) {
+          t.count++;
+          t.total += Number(c.totalInstallment) || 0;
+          t.paid += Number(c.paidTotal) || 0;
+          t.remaining += Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0));
+          var r = ncRealized(c);
+          if (r.incomplete) t.incomplete++; else { t.realized += r.amount; }
+          var w = ncWalk(c, today);
+          if (w.isDone) { t.doneCount++; t.donePaid += Number(c.paidTotal) || 0; }
+          if (w.overdueAmount > 0) { t.overdueCount++; t.overdueAmount += w.overdueAmount; }
+        });
+        t.total = ncR2(t.total); t.paid = ncR2(t.paid); t.remaining = ncR2(t.remaining);
+        t.realized = ncR2(t.realized); t.invShare = ncR2(t.realized / 3); t.myShare = ncR2(t.realized - t.invShare);
+        t.overdueAmount = ncR2(t.overdueAmount); t.donePaid = ncR2(t.donePaid);
+        return t;
+      }
+
+      /* ---- my own obligations (Ahly / Valu) ---- */
+      function ncMyActive(m, ym) {
+        if (!m.firstMonth) return true;
+        var start = String(m.firstMonth).slice(0, 7);
+        var months = Math.max(1, Number(m.months) || 12);
+        var end = ncMonthOf(ncAddMonths(start + "-01", months - 1));
+        return ym >= start && ym <= end;
+      }
+      function ncMyStat(S, ym) {
+        ym = ym || ncMonthOf(ncToday());
+        var st = { count: 0, ahlyDue: 0, valuDue: 0, ahlyPaid: 0, valuPaid: 0, ahlyMonthly: 0, valuMonthly: 0, totalObligation: 0, paidProvider: 0, remaining: 0, netMonthly: 0, customerMonthly: 0, rows: [] };
+        (S.myInst || []).forEach(function (m) {
+          st.count++;
+          var monthly = Number(m.monthly) || 0;
+          var months = Math.max(1, Number(m.months) || 12);
+          var total = ncR2(monthly * months);
+          var paid = ncR2(Number(m.paidToProvider) || 0);
+          var row = {
+            m: m, total: total, paid: paid, remaining: ncR2(Math.max(0, total - paid)),
+            net: ncR2((Number(m.customerPays) || 0) - monthly), active: ncMyActive(m, ym)
+          };
+          st.rows.push(row);
+          st.totalObligation += total; st.paidProvider += paid;
+          st.netMonthly += row.net; st.customerMonthly += Number(m.customerPays) || 0;
+          if (m.provider === "valu") st.valuMonthly += monthly; else st.ahlyMonthly += monthly;
+          if (row.active) { if (m.provider === "valu") st.valuDue += monthly; else st.ahlyDue += monthly; }
+          (m.payments || []).forEach(function (p) {
+            if (ncMonthOf(p.date) !== ym) return;
+            var a = Number(p.amount) || 0;
+            if (m.provider === "valu") st.valuPaid += a; else st.ahlyPaid += a;
+          });
+        });
+        st.totalObligation = ncR2(st.totalObligation); st.paidProvider = ncR2(st.paidProvider);
+        st.remaining = ncR2(Math.max(0, st.totalObligation - st.paidProvider));
+        st.ahlyDue = ncR2(st.ahlyDue); st.valuDue = ncR2(st.valuDue);
+        st.ahlyMonthly = ncR2(st.ahlyMonthly); st.valuMonthly = ncR2(st.valuMonthly);
+        st.ahlyPaid = ncR2(st.ahlyPaid); st.valuPaid = ncR2(st.valuPaid);
+        st.netMonthly = ncR2(st.netMonthly); st.customerMonthly = ncR2(st.customerMonthly);
+        return st;
+      }
+
+      /* ---- monthly close report ---- */
+      function ncMonthReport(S, ym) {
+        var inM = function (d) { return ncMonthOf(d) === ym; };
+        var rep = {
+          month: ym, collected: 0, realized: 0, invShareTotal: 0, myShare: 0,
+          cashierCount: 0, cashierTotal: 0, cashierProfit: 0,
+          purchases: 0, purchasesCount: 0,
+          ahlyDue: 0, valuDue: 0, ahlyPaid: 0, valuPaid: 0,
+          overdueCount: 0, overdueAmount: 0, doneCount: 0, paymentsMissing: 0,
+          vault: { cash: 0, instapay: 0, wallet: 0, bank: 0, in: 0, out: 0 },
+          perInv: {}, payList: [], investors: []
+        };
+        var paySum = 0;
+        (S.installments || []).forEach(function (c) {
+          var cSum = 0;
+          (c.payments || []).forEach(function (p) { cSum += Number(p.amount) || 0; });
+          if ((Number(c.paidTotal) || 0) > cSum + 1) rep.paymentsMissing = (rep.paymentsMissing || 0) + 1;
+          (c.payments || []).forEach(function (p) {
+            if (!inM(p.date)) return;
+            var amt = Number(p.amount) || 0;
+            rep.collected += amt;
+            rep.payList.push({ buyer: c.buyer, item: c.item, date: p.date, amount: amt, note: p.note || "" });
+            var r = ncRealized({ costPrice: c.costPrice, totalInstallment: c.totalInstallment, profit: c.profit, paidTotal: amt });
+            if (!r.incomplete) {
+              rep.realized += r.amount;
+              if (c.invId) rep.perInv[c.invId] = ncR2((rep.perInv[c.invId] || 0) + r.amount);
+            }
+          });
+        });
+        (S.invoices || []).forEach(function (i) {
+          if (inM(i.date) && !i.returned) { rep.cashierCount++; rep.cashierTotal += Number(i.total) || 0; rep.cashierProfit += Number(i.profit) || 0; }
+        });
+        (S.purchases || []).forEach(function (p) { if (inM(p.date)) { rep.purchases += Number(p.amount) || 0; rep.purchasesCount++; } });
+        var my = ncMyStat(S, ym);
+        rep.ahlyDue = my.ahlyDue; rep.valuDue = my.valuDue; rep.ahlyPaid = my.ahlyPaid; rep.valuPaid = my.valuPaid;
+        var tt = ncTotals(S);
+        rep.overdueCount = tt.overdueCount; rep.overdueAmount = tt.overdueAmount; rep.doneCount = tt.doneCount;
+        (S.ledger || []).forEach(function (l) {
+          if (!inM(l.date)) return;
+          var a = Number(l.amount) || 0;
+          if (l.type === "in") { rep.vault.in += a; if (rep.vault.hasOwnProperty(l.account)) rep.vault[l.account] += a; }
+          else { rep.vault.out += a; if (rep.vault.hasOwnProperty(l.account)) rep.vault[l.account] -= a; }
+        });
+        (S.investors || []).forEach(function (inv) {
+          var st = ncInvStat(S, inv);
+          var mReal = rep.perInv[inv.id] || 0;
+          rep.investors.push({ id: inv.id, name: inv.name, realized: ncR2(mReal), share: ncR2(mReal / 3), cashNow: st.cashNow, paidOut: st.paidOut });
+          rep.invShareTotal += mReal / 3;
+        });
+        rep.collected = ncR2(rep.collected); rep.realized = ncR2(rep.realized);
+        rep.invShareTotal = ncR2(rep.invShareTotal); rep.myShare = ncR2(rep.realized - rep.invShareTotal);
+        rep.cashierTotal = ncR2(rep.cashierTotal); rep.cashierProfit = ncR2(rep.cashierProfit);
+        rep.purchases = ncR2(rep.purchases);
+        rep.vault = { cash: ncR2(rep.vault.cash), instapay: ncR2(rep.vault.instapay), wallet: ncR2(rep.vault.wallet), bank: ncR2(rep.vault.bank), in: ncR2(rep.vault.in), out: ncR2(rep.vault.out) };
+        return rep;
+      }
+      /* ---- text/phone search normalizer ---- */
+      function nNorm(s) {
+        return String(s == null ? "" : s)
+          .replace(/[\u0660-\u0669]/g, function (d) { return String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d)); })
+          .replace(/[\u06F0-\u06F9]/g, function (d) { return String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(d)); })
+          .replace(/[\u0623\u0625\u0622]/g, "\u0627").replace(/\u0649/g, "\u064A").replace(/\u0629/g, "\u0647")
+          .toLowerCase().replace(/\s+/g, " ").trim();
+      }
+      function nMatch(q, txt) {
+        var nq = nNorm(q);
+        if (!nq) return true;
+        if (nNorm(txt).indexOf(nq) !== -1) return true;
+        var dq = String(q).replace(/\D/g, "");
+        if (dq.length >= 3) {
+          var dt = String(txt).replace(/\D/g, "");
+          if (dt.indexOf(dq) !== -1) return true;
+        }
+        return false;
+      }
+      /* ===== NCORE:END ===== */
+
+      /* ======================== NEW: HELPERS FOR NEW SCREENS ======================== */
+      function nPur() { return Array.isArray(S.purchases) ? S.purchases : (S.purchases = []); }
+      function nMy() { return Array.isArray(S.myInst) ? S.myInst : (S.myInst = []); }
+      function nCls() { return Array.isArray(S.closings) ? S.closings : (S.closings = []); }
+      function invName(id) { var i = S.investors.find(function (x) { return x.id === id; }); return i ? i.name : "بدون ممول"; }
+      function nDateLabel(d) { if (!d) return "-"; var p = String(d).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+      function nMoney(n) { return fn(n) + " ج.م"; }
+      function nProviderName(p) { return p === "valu" ? "فاليو" : "البنك الأهلي"; }
+      function nFindInst(id) { return S.installments.find(function (x) { return x.id === id; }); }
+
+      /* closing of a month */
+      function nClosing(ym) { return nCls().find(function (x) { return x.month === ym; }) || null; }
+      function nIsLocked(ym) {
+        var c = nClosing(ym);
+        return !!(c && c.locked);
+      }
+      function nLockedToast(dateStr) {
+        var ym = ncMonthOf(dateStr || ncToday());
+        if (nIsLocked(ym)) { toast("شهر " + ncMonthLabel(ym) + " مقفول — افتحه بكلمة السر أولاً"); return true; }
+        return false;
+      }
+
+      /* upcoming dues grouped by date */
+      function ncUpcoming(today, maxDate) {
+        today = today || ncToday();
+        var map = {}, out = [];
+        S.installments.forEach(function (c) {
+          var w = ncWalk(c, today);
+          if (w.isDone || !w.nextDue) return;
+          if (w.nextDue < today) return;
+          if (maxDate && w.nextDue > maxDate) return;
+          if (!map[w.nextDue]) { map[w.nextDue] = []; out.push(w.nextDue); }
+          map[w.nextDue].push({ c: c, w: w });
+        });
+        out.sort();
+        return out.map(function (d) { return { due: d, list: map[d] }; });
+      }
+
+      /* ======================== NEW: OVERDUE SCREEN ======================== */
+      function vOverdue() {
+        var today = ncToday();
+        var rows = [], done = 0, doneAmt = 0, totOv = 0;
+        S.installments.forEach(function (c) {
+          var w = ncWalk(c, today);
+          if (w.isDone) { done++; doneAmt += Number(c.paidTotal) || 0; return; }
+          if (w.overdueAmount > 0) { rows.push({ c: c, w: w }); totOv += w.overdueAmount; }
+        });
+        rows.sort(function (a, b) { return b.w.daysLate - a.w.daysLate; });
+        var al = ncHomeAlerts(today);
+        var up = ncUpcoming(today, ncAddMonths(today, 2)).slice(0, 3);
+        var nearCnt = up.length ? up[0].list.length : 0;
+
+        var alertHtml = "";
+        if (al.due25.length || al.due1.length) {
+          alertHtml = '<div class="card gold-box" style="background:var(--gold-bg)">' +
+            '<strong>⏰ تنبيهات قبل الاستحقاق</strong>' +
+            (al.due25.length ? '<div style="margin-top:6px;font-size:12.5px">📅 يوم 24 — المستحق يوم 25: <strong>' + al.due25.length + '</strong> عميل<br>' +
+              al.due25.map(function (r) { return '<span class="chip">' + esc(r.c.buyer) + ' • ' + fn(r.w.nextAmount) + '</span>'; }).join(" ") + '</div>' : '') +
+            (al.due1.length ? '<div style="margin-top:6px;font-size:12.5px">📅 يوم 30 — المستحق يوم 1: <strong>' + al.due1.length + '</strong> عميل<br>' +
+              al.due1.map(function (r) { return '<span class="chip">' + esc(r.c.buyer) + ' • ' + fn(r.w.nextAmount) + '</span>'; }).join(" ") + '</div>' : '') +
+          '</div>';
+        }
+
+        return subBar("المتأخرات والتنبيهات") +
+          '<div class="grid2" style="margin-bottom:10px">' +
+            '<div class="kpi"><div class="kl">إجمالي المتأخرات</div><div class="kv ' + (totOv > 0 ? 'c-red' : 'c-green') + '">' + fm(totOv) + '</div></div>' +
+            '<div class="kpi"><div class="kl">عدد العملاء المتأخرين</div><div class="kv">' + rows.length + '</div></div>' +
+            '<div class="kpi"><div class="kl">أقرب استحقاق</div><div class="kv c-blue" style="font-size:14px">' + nDateLabel(up.length ? up[0].due : "") + '</div><div class="kl" style="margin-top:3px">' + nearCnt + ' عميل</div></div>' +
+            '<div class="kpi"><div class="kl">سددوا بالكامل</div><div class="kv c-green">' + done + ' عميل</div><div class="kl" style="margin-top:3px">' + nMoney(doneAmt) + '</div></div>' +
+          '</div>' +
+          alertHtml +
+          (up.length ? '<div class="card"><strong>📅 الاستحقاقات القادمة</strong>' +
+            up.map(function (g) {
+              return '<div style="padding:6px 0;border-bottom:1px solid var(--border)">' +
+                '<div class="between"><strong style="font-size:12.5px">' + nDateLabel(g.due) + '</strong><span class="badge b-blue">' + g.list.length + ' عميل</span></div>' +
+                '<div style="margin-top:4px">' + g.list.map(function (r) { return '<span class="chip">' + esc(r.c.buyer) + ' • ' + fn(r.w.nextAmount) + '</span>'; }).join(" ") + '</div>' +
+              '</div>';
+            }).join("") + '</div>' : '') +
+          '<div class="between" style="margin:12px 4px 6px"><strong>⚠️ المتأخرون الآن</strong>' +
+            (rows.length ? '<button class="btn btn-sm btn-gold" onclick="A.waAllOverdue()">💬 تذكير الكل</button>' : '') +
+            (rows.length ? '<button class="btn btn-sm btn-navy" onclick="A.csvOverdue()">📥 Excel</button>' : '') + '</div>' +
+          (rows.length === 0 ? '<div class="card" style="text-align:center;color:var(--muted);padding:20px">✅ لا توجد متأخرات — كل الأقساط المستحقة محصلة</div>' :
+            rows.map(function (r) {
+              var c = r.c, w = r.w;
+              return '<div class="card gold-box">' +
+                '<div class="between" style="margin-bottom:6px">' +
+                  '<div><strong>' + esc(c.buyer) + '</strong> <span class="c-muted" style="font-size:11px">' + esc(c.phone || "") + '</span></div>' +
+                  '<span class="badge b-red">متأخر ' + w.daysLate + ' يوم</span>' +
+                '</div>' +
+                '<div style="font-size:12px;margin-bottom:6px">📦 ' + esc(c.item) + ' • القسط: <strong>' + fn(w.nextAmount || c.monthly) + '</strong> ج.م • الاستحقاق: <strong class="c-red">' + nDateLabel(w.firstOverdueDue) + '</strong></div>' +
+                '<div class="grid3" style="background:var(--bg);padding:8px;border-radius:10px;font-size:11px;text-align:center;margin-bottom:8px">' +
+                  '<div>أقساط متأخرة<br><strong class="c-red">' + w.overdueCount + '</strong></div>' +
+                  '<div>إجمالي المتأخر<br><strong class="c-red">' + fn(w.overdueAmount) + '</strong></div>' +
+                  '<div>المتبقي كله<br><strong>' + fn(w.remaining) + '</strong></div>' +
+                '</div>' +
+                '<div class="row">' +
+                  '<button class="btn btn-sm btn-green" style="flex:1" onclick="A.openPayInst(\'' + c.id + '\')">💵 تحصيل</button>' +
+                  '<button class="btn btn-sm btn-gold" onclick="A.waInst(\'' + c.id + '\')">💬 واتساب</button>' +
+                  '<button class="btn btn-sm btn-blue" onclick="A.instReceipt(\'' + c.id + '\')">🧾 كشف</button>' +
+                '</div>' +
+              '</div>';
+            }).join("")) +
+          '<div class="card" style="font-size:12px;color:var(--muted)">✅ ' + done + ' عميل سددوا بالكامل — إجمالي المدفوع منهم: <strong class="c-green">' + nMoney(doneAmt) + '</strong></div>';
+      }
+
+      /* ======================== NEW: PURCHASES SCREEN ======================== */
+      function vPurchases() {
+        var ps = nPur();
+        var totPurch = 0, noInv = 0, noInvAmt = 0;
+        ps.forEach(function (p) { totPurch += Number(p.amount) || 0; if (!p.invId) { noInv++; noInvAmt += Number(p.amount) || 0; } });
+        var stats = S.investors.map(function (i) { return ncInvStat(S, i); });
+        var sumBefore = stats.reduce(function (a, b) { return a + b.cashBefore; }, 0);
+        var sumNow = stats.reduce(function (a, b) { return a + b.cashNow; }, 0);
+        var capTotal = stats.reduce(function (a, b) { return a + b.capital; }, 0);
+        var diff = ncR2(capTotal - totPurch - sumBefore);
+
+        return subBar("المشتريات والممولين") +
+          '<div class="row" style="margin-bottom:10px">' +
+            '<button class="btn btn-green" style="flex:1" onclick="A.openPurchaseModal(null)">➕ تسجيل شراء</button>' +
+            '<button class="btn btn-gold" onclick="A.importPurchases()">⬇️ استيراد من العقود</button>' +
+            '<button class="btn btn-navy" onclick="A.csvPurchases()">📥 Excel</button>' +
+          '</div>' +
+          '<div class="grid2" style="margin-bottom:10px">' +
+            '<div class="kpi"><div class="kl">إجمالي المشتريات</div><div class="kv c-blue">' + fm(totPurch) + '</div><div class="kl" style="margin-top:3px">' + ps.length + ' عملية</div></div>' +
+            '<div class="kpi"><div class="kl">رأس المال الكلي</div><div class="kv">' + fm(capTotal) + '</div></div>' +
+            '<div class="kpi"><div class="kl">فلوس متبقية قبل التحصيل</div><div class="kv c-gold">' + fm(sumBefore) + '</div></div>' +
+            '<div class="kpi"><div class="kl">فلوس متبقية بعد التحصيل</div><div class="kv c-green">' + fm(sumNow) + '</div></div>' +
+          '</div>' +
+          '<div class="card" style="font-size:12px;background:' + (Math.abs(diff) < 1 && noInvAmt < 1 ? 'var(--green-bg)' : 'var(--red-bg)') + '">' +
+            (Math.abs(diff) < 1 && noInvAmt < 1
+              ? '✅ مطابق: رأس المال − المشتريات = ' + nMoney(sumBefore) + ' (فرق المراجعة 0)'
+              : '⚠️ في فرق للمراجعة: ' + nMoney(diff) + (noInvAmt ? ' • مشتريات بدون ممول: ' + nMoney(noInvAmt) + ' (' + noInv + ')' : '')) +
+          '</div>' +
+          '<div class="card"><strong>💼 فلوس كل ممول</strong>' +
+            (stats.length === 0 ? '<div class="c-muted" style="margin-top:6px">لا يوجد ممولون مسجلون</div>' :
+            stats.map(function (s) {
+              return '<div style="padding:8px 0;border-bottom:1px solid var(--border)">' +
+                '<div class="between"><strong style="font-size:13px">' + esc(s.name) + '</strong><span class="badge b-gold">' + s.capPct + '% من رأس المال</span></div>' +
+                '<div class="grid4" style="margin-top:6px;font-size:11px;text-align:center;background:var(--bg);padding:7px;border-radius:10px">' +
+                  '<div>رأس المال<br><strong>' + fn(s.capital) + '</strong></div>' +
+                  '<div>مشتريات<br><strong class="c-red">' + fn(s.purchases) + '</strong></div>' +
+                  '<div>قبل التحصيل<br><strong>' + fn(s.cashBefore) + '</strong></div>' +
+                  '<div>بعد التحصيل<br><strong class="c-green">' + fn(s.cashNow) + '</strong></div>' +
+                '</div></div>';
+            }).join("")) +
+          '</div>' +
+          '<input id="pur-q" placeholder="🔍 بحث في المشتريات..." value="' + esc(U.purQ || "") + '" oninput="A.setF(\'purQ\',this.value)" style="margin-bottom:10px">' +
+          (ps.length === 0 ? '<div class="card" style="text-align:center;color:var(--muted);padding:20px">لا توجد مشتريات مسجلة — اضغط "استيراد من العقود" لتوليدها من العقود الممولة</div>' :
+          ps.filter(function (p) {
+            var q = (U.purQ || "").toLowerCase();
+            if (!q) return true;
+            return ((p.item || "") + " " + (p.note || "") + " " + invName(p.invId)).toLowerCase().indexOf(q) !== -1;
+          }).map(function (p) {
+            var linked = p.contractId ? nFindInst(p.contractId) : null;
+            return '<div class="card">' +
+              '<div class="between" style="margin-bottom:4px">' +
+                '<div><strong>' + esc(p.item) + '</strong>' + (p.isStock ? ' <span class="badge b-blue">مخزون</span>' : '') + '</div>' +
+                '<strong class="c-red">' + fn(p.amount) + ' ج.م</strong>' +
+              '</div>' +
+              '<div style="font-size:11.5px;color:var(--muted)">' + nDateLabel(p.date) + ' • 💼 ' + esc(invName(p.invId)) + (linked ? ' • 📄 عقد: ' + esc(linked.buyer) : (p.note ? ' • ' + esc(p.note) : '')) + '</div>' +
+              '<div class="row" style="margin-top:6px">' +
+                '<button class="btn btn-sm btn-ghost" onclick="A.openPurchaseModal(\'' + p.id + '\')">✏️ تعديل</button>' +
+                '<button class="btn btn-sm btn-red" onclick="A.delPurchase(\'' + p.id + '\')">🗑️ حذف</button>' +
+              '</div>' +
+            '</div>';
+          }).join(""));
+      }
+
+      /* ======================== NEW: MY OWN INSTALLMENTS ======================== */
+      function vMyInst() {
+        var st = ncMyStat(S, ncMonthOf(ncToday()));
+        var rows = st.rows;
+        return subBar("أقساط عليّا / التزامات التمويل") +
+          '<div class="card" style="background:var(--blue-bg);border-color:var(--blue);font-size:12px">🔒 قسم منفصل تماماً عن أقساط العملاء — بيسجل اللي أنا بدفعه للأهلي وفاليو، ومش داخل في إجماليات الأقساط.</div>' +
+          '<button class="btn btn-green" style="width:100%;margin-bottom:10px" onclick="A.openMyInstModal(null)">➕ إضافة التزام تمويل</button>' +
+          '<div class="grid2" style="margin-bottom:10px">' +
+            '<div class="kpi"><div class="kl">أدفعه للأهلي شهرياً</div><div class="kv c-red">' + fm(st.ahlyMonthly) + '</div></div>' +
+            '<div class="kpi"><div class="kl">أدفعه لفاليو شهرياً</div><div class="kv c-red">' + fm(st.valuMonthly) + '</div></div>' +
+            '<div class="kpi"><div class="kl">إجمالي الالتزام</div><div class="kv">' + fm(st.totalObligation) + '</div></div>' +
+            '<div class="kpi"><div class="kl">المتبقي عليّا</div><div class="kv c-gold">' + fm(st.remaining) + '</div></div>' +
+            '<div class="kpi"><div class="kl">بدفع للممول فعلاً</div><div class="kv">' + fm(st.paidProvider) + '</div></div>' +
+            '<div class="kpi"><div class="kl">صافي ربح شهري</div><div class="kv c-green">' + fm(st.netMonthly) + '</div></div>' +
+          '</div>' +
+          (rows.length === 0 ? '<div class="card" style="text-align:center;color:var(--muted);padding:20px">لا توجد التزامات مسجلة</div>' :
+          rows.map(function (r) {
+            var m = r.m;
+            return '<div class="card gold-box">' +
+              '<div class="between" style="margin-bottom:6px">' +
+                '<div><strong>' + esc(m.customer) + '</strong> <span class="c-muted" style="font-size:11px">' + esc(m.item || "") + '</span></div>' +
+                '<span class="badge ' + (m.provider === "valu" ? 'b-gold' : 'b-blue') + '">' + nProviderName(m.provider) + '</span>' +
+              '</div>' +
+              '<div style="font-size:12px;margin-bottom:6px">يوم ' + (m.dueDay || "-") + ' • يبدأ ' + ncMonthLabel(m.firstMonth || "") + ' • ' + (m.months || 12) + ' شهر • ' + (r.active ? '<span class="c-green">سارٍ</span>' : '<span class="c-muted">منتهي</span>') + '</div>' +
+              '<div class="grid4" style="background:var(--bg);padding:8px;border-radius:10px;font-size:11px;text-align:center;margin-bottom:8px">' +
+                '<div>بدفع<br><strong class="c-red">' + fn(m.monthly) + '</strong></div>' +
+                '<div>باخد<br><strong class="c-green">' + fn(m.customerPays) + '</strong></div>' +
+                '<div>صافي<br><strong class="c-green">' + fn(r.net) + '</strong></div>' +
+                '<div>المتبقي<br><strong>' + fn(r.remaining) + '</strong></div>' +
+              '</div>' +
+              '<div class="row">' +
+                '<button class="btn btn-sm btn-green" style="flex:1" onclick="A.openPayMyInst(\'' + m.id + '\')">💵 سداد للممول</button>' +
+                '<button class="btn btn-sm btn-ghost" onclick="A.openMyInstModal(\'' + m.id + '\')">✏️</button>' +
+                '<button class="btn btn-sm btn-red" onclick="A.delMyInst(\'' + m.id + '\')">🗑️</button>' +
+              '</div>' +
+            '</div>';
+          }).join(""));
+      }
+
+      /* ======================== NEW: INVESTOR STATEMENTS ======================== */
+      function vStatements() {
+        var tabs = '<div class="grid3" style="margin-bottom:10px">' +
+          [["single", "👤 كشف ممول"], ["combined", "📊 الكشف المجمع"], ["close", "🔒 تقفيل الشهر"]].map(function (t) {
+            return '<button class="tab' + (U.stmtTab === t[0] ? ' act' : '') + '" onclick="A.setF(\'stmtTab\',\'' + t[0] + '\')">' + t[1] + '</button>';
+          }).join("") + '</div>';
+        if (U.stmtTab === "combined") return subBar("كشوف الممولين") + tabs + ncCombinedHtml();
+        if (U.stmtTab === "close") return subBar("كشوف الممولين") + tabs + ncCloseHtml();
+        var inv = S.investors.find(function (x) { return x.id === U.stmtInv; }) || S.investors[0];
+        if (!inv) return subBar("كشوف الممولين") + tabs + '<div class="card" style="text-align:center;color:var(--muted);padding:20px">لا يوجد ممولون مسجلون — أضف ممول من قسم الممولين</div>';
+        var sel = '<div class="grid2" style="margin-bottom:10px">' + S.investors.map(function (i) {
+          return '<button class="tab' + (inv.id === i.id ? ' act' : '') + '" onclick="A.setF(\'stmtInv\',\'' + i.id + '\')">' + esc(i.name) + '</button>';
+        }).join("") + '</div>';
+        return subBar("كشوف الممولين") + tabs + sel +
+          '<div class="row" style="margin-bottom:10px">' +
+            '<button class="btn btn-navy" style="flex:1" onclick="A.printStmt(\'' + inv.id + '\')">🖨️ طباعة / PDF</button>' +
+            '<button class="btn btn-green" onclick="A.waStmt(\'' + inv.id + '\')">💬 واتساب</button>' +
+            '<button class="btn btn-gold" onclick="A.csvStmt(\'' + inv.id + '\')">📥 Excel</button>' +
+          '</div>' +
+          ncStmtHtml(inv);
+      }
+
+      function ncStmtHtml(inv) {
+        var s = ncInvStat(S, inv);
+        var contracts = S.installments.filter(function (c) { return c.invId === inv.id; });
+        var purchases = nPur().filter(function (p) { return p.invId === inv.id; });
+        var dep = (s.deposits || []).map(function (d) { return nDateLabel(d.date) + ": " + fn(d.amount); }).join(" • ");
+        var rows = [
+          ["رأس المال", s.capital, ""],
+          ["الدفعات", s.deposits && s.deposits.length ? s.deposits.length + " دفعة" : "دفعة واحدة", dep],
+          ["المشتريات من فلوسه", s.purchases, s.purchCount + " عملية"],
+          ["العقود المموّلة من فلوسه", s.contractsTotal, s.contractCount + " عقد"],
+          ["المحصّل من العقود", s.collected, ""],
+          ["الربح المتحقق", s.realized, ""],
+          ["نصيبه (التلت)", s.invShare, ""],
+          ["اللي اتدفع له", s.paidOut, ""],
+          ["المتبقي له", s.dueToInv, ""],
+          ["الفلوس السائلة من رأس ماله", s.cashNow, ""]
+        ];
+        return '<div class="stmt" id="stmt-sheet">' +
+          '<div class="stmt-hdr"><div class="stmt-lib">' + esc(S.settings.libName) + '</div>' +
+            '<div class="stmt-sub">كشف حساب ممول — ' + esc(s.name) + '</div>' +
+            '<div class="stmt-sub2">' + nDateLabel(ncToday()) + ' • نسبة رأس ماله ' + s.capPct + '%</div></div>' +
+          '<div class="stmt-big">' +
+            '<div><span>الفلوس السائلة</span><strong>' + fn(s.cashNow) + '</strong></div>' +
+            '<div><span>الربح المتحقق</span><strong>' + fn(s.realized) + '</strong></div>' +
+            '<div><span>نصيبه (التلت)</span><strong>' + fn(s.invShare) + '</strong></div>' +
+            '<div><span>المتبقي له</span><strong>' + fn(s.dueToInv) + '</strong></div>' +
+          '</div>' +
+          '<table class="stmt-tbl"><tbody>' + rows.map(function (r) {
+            return '<tr><th>' + r[0] + '</th><td>' + (typeof r[1] === "number" ? fn(r[1]) + ' ج.م' : esc(r[1])) + (r[2] ? '<div class="stmt-note">' + esc(r[2]) + '</div>' : '') + '</td></tr>';
+          }).join("") + '</tbody></table>' +
+          '<div class="stmt-sec">العقود المموّلة من فلوسه (' + contracts.length + ')</div>' +
+          '<table class="stmt-tbl"><thead><tr><th>العميل</th><th>الإجمالي</th><th>المحصّل</th><th>الربح المتحقق</th></tr></thead><tbody>' +
+            (contracts.length ? contracts.map(function (c) {
+              var r = ncRealized(c);
+              return '<tr><td>' + esc(c.buyer) + '</td><td>' + fn(c.totalInstallment) + '</td><td>' + fn(c.paidTotal) + '</td><td>' + (r.incomplete ? '<span class="stmt-note">غير مكتمل</span>' : fn(r.amount)) + '</td></tr>';
+            }).join("") : '<tr><td colspan="4">لا يوجد</td></tr>') +
+          '</tbody></table>' +
+          '<div class="stmt-sec">المشتريات من فلوسه (' + purchases.length + ')</div>' +
+          '<table class="stmt-tbl"><thead><tr><th>الصنف</th><th>المبلغ</th><th>التاريخ</th></tr></thead><tbody>' +
+            (purchases.length ? purchases.map(function (p) {
+              return '<tr><td>' + esc(p.item) + '</td><td>' + fn(p.amount) + '</td><td>' + nDateLabel(p.date) + '</td></tr>';
+            }).join("") : '<tr><td colspan="3">لا يوجد</td></tr>') +
+          '</tbody></table>' +
+          '<div class="stmt-foot">الربح بيتحقق مع التحصيل • التلت للممول والتلتين للإدارة • ' + esc(S.settings.libPhone) + '</div>' +
+        '</div>';
+      }
+
+      function ncCombinedHtml() {
+        var stats = S.investors.map(function (i) { return ncInvStat(S, i); });
+        var tot = { capital: 0, purchases: 0, contractsTotal: 0, collected: 0, realized: 0, invShare: 0, paidOut: 0, dueToInv: 0, cashNow: 0 };
+        stats.forEach(function (s) { Object.keys(tot).forEach(function (k) { tot[k] += s[k] || 0; }); });
+        var rows = [
+          ["رأس المال", "capital"], ["المشتريات", "purchases"], ["العقود المموّلة", "contractsTotal"],
+          ["المحصّل", "collected"], ["الربح المتحقق", "realized"], ["نصيبه (التلت)", "invShare"],
+          ["المدفوع له", "paidOut"], ["المتبقي له", "dueToInv"], ["الفلوس السائلة", "cashNow"]
+        ];
+        return '<div class="row" style="margin-bottom:10px">' +
+            '<button class="btn btn-navy" style="flex:1" onclick="A.printCombined()">🖨️ طباعة / PDF</button>' +
+            '<button class="btn btn-green" onclick="A.waCombined()">💬 واتساب</button>' +
+            '<button class="btn btn-gold" onclick="A.csvCombined()">📥 Excel</button>' +
+          '</div>' +
+          '<div class="stmt" id="stmt-combined">' +
+            '<div class="stmt-hdr"><div class="stmt-lib">' + esc(S.settings.libName) + '</div>' +
+              '<div class="stmt-sub">كشف أصحاب رأس المال والأرباح</div>' +
+              '<div class="stmt-sub2">' + nDateLabel(ncToday()) + '</div></div>' +
+            '<div class="tbl-wrap" style="border:none"><table class="stmt-tbl stmt-cols"><thead><tr><th>البيان</th>' +
+              stats.map(function (s) { return '<th>' + esc(s.name) + '<div class="stmt-note">' + s.capPct + '%</div></th>'; }).join("") + '</tr></thead><tbody>' +
+              rows.map(function (r) {
+                return '<tr><th>' + r[0] + '</th>' + stats.map(function (s) { return '<td>' + fn(s[r[1]]) + '</td>'; }).join("") + '</tr>';
+              }).join("") +
+            '</tbody></table></div>' +
+            '<div class="stmt-big" style="margin-top:6px">' +
+              '<div><span>إجمالي رأس المال</span><strong>' + fn(tot.capital) + '</strong></div>' +
+              '<div><span>إجمالي المشتريات</span><strong>' + fn(tot.purchases) + '</strong></div>' +
+              '<div><span>الربح المتحقق</span><strong>' + fn(tot.realized) + '</strong></div>' +
+              '<div><span>الفلوس السائلة</span><strong>' + fn(tot.cashNow) + '</strong></div>' +
+            '</div>' +
+            '<div class="stmt-foot">بدون ربح متوقع — الربح المتحقق فقط (مع التحصيل) • ' + esc(S.settings.libPhone) + '</div>' +
+          '</div>';
+      }
+
+      function ncCloseHtml() {
+        var ym = U.closeMonth || ncMonthOf(ncToday());
+        var rep = ncMonthReport(S, ym);
+        var cl = nClosing(ym);
+        var inv = S.investors;
+        return '<div class="card gold-box">' +
+            '<div class="between" style="margin-bottom:8px"><strong>📅 شهر التقفيل</strong>' +
+              (cl ? (cl.locked ? '<span class="badge b-red">مقفول</span>' : '<span class="badge b-green">مفتوح</span>') : '<span class="badge b-blue">غير مقفول</span>') + '</div>' +
+            '<input type="month" value="' + ym + '" onchange="A.setF(\'closeMonth\',this.value)" style="margin-bottom:8px">' +
+            '<div class="row">' +
+              (cl && cl.locked
+                ? '<button class="btn btn-gold" style="flex:1" onclick="A.openUnlockMonth(\'' + ym + '\')">🔓 فتح الشهر بكلمة السر</button>'
+                : '<button class="btn btn-red" style="flex:1" onclick="A.closeMonth(\'' + ym + '\')">🔒 تقفيل الشهر</button>') +
+              '<button class="btn btn-navy" onclick="A.printClose(\'' + ym + '\')">🖨️ طباعة</button>' +
+              '<button class="btn btn-green" onclick="A.waClose(\'' + ym + '\')">💬 واتساب</button>' +
+            '</div>' +
+          '</div>' +
+          (rep.paymentsMissing ? '<div class="card" style="background:var(--red-bg);font-size:12px">⚠️ ' + rep.paymentsMissing + ' عقد عندهم مبالغ محصلة من غير دفعات مسجلة — المحصل الشهري ناقص. سجّل الدفعات عشان التقرير يطلع مظبوط.</div>' : '') +
+          '<div class="stmt">' +
+            '<div class="stmt-hdr"><div class="stmt-lib">' + esc(S.settings.libName) + '</div>' +
+              '<div class="stmt-sub">تقرير تقفيل شهر ' + ncMonthLabel(ym) + '</div>' +
+              '<div class="stmt-sub2">' + (cl ? 'اتقفل في ' + nDateLabel(cl.closedAt) : 'لسه ما اتقفلش') + '</div></div>' +
+            '<div class="stmt-big">' +
+              '<div><span>المحصل في الشهر</span><strong>' + fn(rep.collected) + '</strong></div>' +
+              '<div><span>الربح المتحقق</span><strong>' + fn(rep.realized) + '</strong></div>' +
+              '<div><span>نصيب الممولين</span><strong>' + fn(rep.invShareTotal) + '</strong></div>' +
+              '<div><span>نصيبي</span><strong>' + fn(rep.myShare) + '</strong></div>' +
+            '</div>' +
+            '<table class="stmt-tbl"><tbody>' +
+              '<tr><th>مبيعات الكاشير</th><td>' + fn(rep.cashierTotal) + ' ج.م <span class="stmt-note">' + rep.cashierCount + ' فاتورة • ربح ' + fn(rep.cashierProfit) + '</span></td></tr>' +
+              '<tr><th>المشتريات في الشهر</th><td>' + fn(rep.purchases) + ' ج.م <span class="stmt-note">' + rep.purchasesCount + ' عملية</span></td></tr>' +
+              '<tr><th>أدفعه للأهلي</th><td>' + fn(rep.ahlyDue) + ' ج.م <span class="stmt-note">مسدد: ' + fn(rep.ahlyPaid) + '</span></td></tr>' +
+              '<tr><th>أدفعه لفاليو</th><td>' + fn(rep.valuDue) + ' ج.م <span class="stmt-note">مسدد: ' + fn(rep.valuPaid) + '</span></td></tr>' +
+              '<tr><th>المتأخرين</th><td>' + rep.overdueCount + ' عميل <span class="stmt-note">إجمالي ' + fn(rep.overdueAmount) + '</span></td></tr>' +
+              '<tr><th>حركة الخزنة</th><td>وارد ' + fn(rep.vault.in) + ' • صادر ' + fn(rep.vault.out) + '<span class="stmt-note">درج ' + fn(rep.vault.cash) + ' • إنستا باي ' + fn(rep.vault.instapay) + ' • محفظة ' + fn(rep.vault.wallet) + ' • بنك ' + fn(rep.vault.bank) + '</span></td></tr>' +
+            '</tbody></table>' +
+            '<div class="stmt-sec">نصيب كل ممول في الشهر</div>' +
+            '<table class="stmt-tbl"><thead><tr><th>الممول</th><th>ربح متحقق</th><th>نصيبه (التلت)</th><th>فلوسه السائلة</th></tr></thead><tbody>' +
+              (rep.investors.length ? rep.investors.map(function (r) {
+                return '<tr><td>' + esc(r.name) + '</td><td>' + fn(r.realized) + '</td><td>' + fn(r.share) + '</td><td>' + fn(r.cashNow) + '</td></tr>';
+              }).join("") : '<tr><td colspan="4">لا يوجد</td></tr>') +
+            '</tbody></table>' +
+            '<div class="stmt-foot">التقفيل في آخر يوم من الشهر • بعد التقفيل مفيش تعديل إلا بكلمة السر</div>' +
+          '</div>' +
+          (nCls().length ? '<div class="card"><strong>سجل التقفيلات (' + nCls().length + ')</strong>' +
+            nCls().slice().sort(function (a, b) { return a.month < b.month ? 1 : -1; }).map(function (c) {
+              return '<div class="between" style="padding:7px 0;border-bottom:1px solid var(--border);font-size:12px">' +
+                '<span>' + ncMonthLabel(c.month) + ' • ' + nDateLabel(c.closedAt) + '</span>' +
+                '<span>' + (c.locked ? '<span class="badge b-red">مقفول</span>' : '<span class="badge b-green">مفتوح</span>') + '</span>' +
+                '<span><button class="btn btn-sm btn-ghost" onclick="A.setF(\'closeMonth\',\'' + c.month + '\')">عرض</button></span>' +
+              '</div>';
+            }).join("") + '</div>' : '');
+      }
+
+      /* ======================== NEW: HOME CARD & ALERTS ======================== */
+      function ncHomeAlerts(today) {
+        today = today || ncToday();
+        var day = Number(today.slice(8, 10));
+        var ym = ncMonthOf(today);
+        var nextYm = ncMonthOf(ncAddMonths(today, 1));
+        var due25 = [], due1 = [];
+        S.installments.forEach(function (c) {
+          var w = ncWalk(c, today);
+          if (w.isDone || !w.nextDue) return;
+          if (w.nextDue === ym + "-25") due25.push({ c: c, w: w });
+          if (w.nextDue === nextYm + "-01") due1.push({ c: c, w: w });
+        });
+        var show25 = day >= 24 && day <= 25;
+        var show1 = day >= 30 || day === ncLastDayOfMonth(ym);
+        return { due25: show25 ? due25 : [], due1: show1 ? due1 : [], all25: due25, all1: due1 };
+      }
+
+      function ncHomeCard() {
+        var today = ncToday();
+        var t = ncTotals(S);
+        var up = ncUpcoming(today, ncAddMonths(today, 2)).slice(0, 2);
+        var al = ncHomeAlerts(today);
+        var h = '<div class="card" style="' + (t.overdueCount ? 'background:var(--red-bg);border:1.5px solid var(--red)' : 'border:1.5px solid var(--green)') + '">' +
+          '<div class="between"><strong style="font-size:13px">' + (t.overdueCount ? '⚠️ متأخرات: ' + t.overdueCount + ' عميل' : '✅ لا توجد متأخرات') + '</strong>' +
+          '<strong class="' + (t.overdueCount ? 'c-red' : 'c-green') + '">' + fn(t.overdueAmount) + ' ج.م</strong></div>';
+        if (up.length) {
+          h += '<div style="margin-top:6px;font-size:12px">📅 أقرب استحقاق <strong>' + nDateLabel(up[0].due) + '</strong> — ' + up[0].list.length + ' عميل: ' +
+            up[0].list.map(function (r) { return esc(r.c.buyer); }).join(" • ") + '</div>';
+          if (up[1]) h += '<div style="margin-top:3px;font-size:12px">📅 بعده <strong>' + nDateLabel(up[1].due) + '</strong> — ' + up[1].list.length + ' عميل: ' +
+            up[1].list.map(function (r) { return esc(r.c.buyer); }).join(" • ") + '</div>';
+        }
+        if (al.due25.length) h += '<div style="margin-top:6px;font-size:12px">🔔 تنبيه يوم 24 (مستحق يوم 25): ' + al.due25.length + ' عميل — ' +
+          al.due25.map(function (r) { return esc(r.c.buyer) + " (" + fn(r.w.nextAmount) + ")"; }).join(" • ") + '</div>';
+        if (al.due1.length) h += '<div style="margin-top:6px;font-size:12px">🔔 تنبيه يوم 30 (مستحق يوم 1): ' + al.due1.length + ' عميل — ' +
+          al.due1.map(function (r) { return esc(r.c.buyer) + " (" + fn(r.w.nextAmount) + ")"; }).join(" • ") + '</div>';
+        h += '<div class="row" style="margin-top:8px">' +
+          '<button class="btn btn-sm btn-gold" style="flex:1" onclick="A.go(\'overdue\')">⚠️ المتأخرات والتنبيهات</button>' +
+          '<button class="btn btn-sm btn-ghost" onclick="A.go(\'statements\')">📊 الكشوف</button></div></div>';
+        return h;
       }
 
       /* ======================== ACTIONS OBJECT ======================== */
@@ -1671,7 +2502,11 @@
               '<div class="grid3">' +
                 '<div class="field"><label class="lbl">سعر الكاش اللي اشتريت بيه *</label><input id="in-cost" type="number" step="0.5" required value="' + (c.costPrice || "") + '" oninput="A.instPrev()"></div>' +
                 '<div class="field"><label class="lbl">سعر الكاش اللي هبيع بيه *</label><input id="in-cash" type="number" step="0.5" required value="' + (c.retailCash || "") + '" oninput="A.instPrev()"></div>' +
-                '<div class="field"><label class="lbl">المقدم المدفوع</label><input id="in-down" type="number" step="0.5" value="' + (c.downPayment || 0) + '" oninput="A.instPrev()"></div>' +
+                '<div class="field"><label class="lbl">المقدم</label><input id="in-down" type="number" step="0.5" value="' + (c.downPayment || 0) + '" oninput="A.instPrev()"></div>' +
+              '</div>' +
+              '<div class="grid2">' +
+                '<div class="field"><label class="lbl">حالة المقدم</label><label class="chk-row"><input id="in-down-defer" type="checkbox"' + (Number(c.downPayment) > 0 && !ncDownPaid(c) ? ' checked' : '') + '> المقدم لسه ما اتحصلش (مؤجل)</label></div>' +
+                '<div class="field"><label class="lbl">تاريخ استحقاق المقدم</label><input id="in-downDue" type="date" value="' + esc(c.downDue || "") + '"></div>' +
               '</div>' +
               '<div class="field"><label class="lbl">المدة (بالشهور)</label>' +
                 '<div class="grid4" style="margin-bottom:6px">' +
@@ -1679,6 +2514,17 @@
                 '</div>' +
                 '<input id="in-mo" type="number" min="1" value="' + (c.months || 6) + '" oninput="A.instPrev()">' +
               '</div>' +
+              '<div class="grid2">' +
+                '<div class="field"><label class="lbl">تاريخ أول قسط</label><input id="in-firstdue" type="date" value="' + esc(c.firstDue || "") + '"></div>' +
+                '<div class="field"><label class="lbl">يوم الاستحقاق</label><select id="in-dueday">' +
+                  [1, 5, 10, 15, 20, 25, 28, 30].map(function (d) {
+                    var cur = Number(c.dueDay) || (c.nextDue ? Number(String(c.nextDue).slice(8, 10)) : 25);
+                    return '<option value="' + d + '"' + (cur === d ? ' selected' : '') + '>يوم ' + d + '</option>';
+                  }).join("") +
+                '</select></div>' +
+              '</div>' +
+              '<label class="chk-row" style="margin-bottom:8px"><input id="in-sched-on" type="checkbox"' + (c.schedule && c.schedule.length ? ' checked' : '') + ' onchange="A.toggleSched(this.checked)"> جدول أقساط غير متساوي (أحدد قيمة كل شهر)</label>' +
+              '<div id="in-sched-box" style="display:' + (c.schedule && c.schedule.length ? 'block' : 'none') + ';max-height:210px;overflow:auto;margin-bottom:8px"></div>' +
               '<label class="chk-row" style="margin-bottom:8px"><input id="in-r5" type="checkbox"' + (c.round5 ? ' checked' : '') + ' onchange="A.instPrev()"> تقريب القسط الشهري لأقرب 5 جنيه</label>' +
               '<div class="grid2">' +
                 '<div class="field"><label class="lbl">سعر القسط اللي هبيع بيه (إجمالي)</label><input id="in-tot" type="number" step="0.5" value="' + (c.totalInstallment || "") + '" oninput="A.instManualTot()"></div>' +
@@ -1690,6 +2536,7 @@
           };
           renderModal();
           this.instPrev(!!c.totalInstallment);
+          if (c.schedule && c.schedule.length) this.renderSched(false, c.schedule);
         },
         pickInstProd: function (pid) {
           var p = S.products.find(function (x) { return x.id === pid; });
@@ -1709,6 +2556,8 @@
           var res = calcInstallment(cost, cash, down, mo, r5);
           var totEl = document.getElementById("in-tot");
           if (totEl && !keepTot) totEl.value = res.totalInstallment;
+          var sb = document.getElementById("in-sched-box");
+          if (sb && sb.style.display !== "none" && sb.querySelectorAll(".sched-in").length !== mo) this.renderSched(true);
           this.renderInstPrevBox(res);
         },
         instManualTot: function () {
@@ -1750,39 +2599,78 @@
           var mo = Math.max(1, Number(document.getElementById("in-mo").value) || 6);
           var r5 = document.getElementById("in-r5").checked;
           var tot = Number(document.getElementById("in-tot").value) || calcInstallment(cost, cash, down, mo, r5).totalInstallment;
-          var monthly = r2(Math.max(0, tot - down) / mo);
           var invId = document.getElementById("in-inv").value || null;
           var inv = S.investors.find(function (x) { return x.id === invId; });
+          var deferEl = document.getElementById("in-down-defer");
+          var downPaid = deferEl ? !deferEl.checked : true;
+          var downDueEl = document.getElementById("in-downDue");
+          var downDue = (downPaid || !downDueEl || !downDueEl.value) ? "" : downDueEl.value;
+          var firstEl = document.getElementById("in-firstdue");
+          var firstDue = (firstEl && firstEl.value) ? firstEl.value : addMonths(todayISO(), 1);
+          var dueDayEl = document.getElementById("in-dueday");
+          var dueDay = dueDayEl ? (Number(dueDayEl.value) || Number(firstDue.slice(8, 10))) : Number(firstDue.slice(8, 10));
+          var schedEl = document.getElementById("in-sched-on");
+          var schedule = null;
+          if (schedEl && schedEl.checked) {
+            var els = document.querySelectorAll(".sched-in");
+            var arr = [], ssum = 0;
+            for (var i = 0; i < els.length; i++) { arr.push(Number(els[i].value) || 0); ssum += Number(els[i].value) || 0; }
+            if (arr.length !== mo) { toast("عدد خانات الجدول لازم يساوي عدد الشهور (" + mo + ")"); return; }
+            if (ssum <= 0) { toast("جدول الأقساط فاضي — أدخل قيم الأقساط"); return; }
+            schedule = arr;
+            tot = r2(ssum + down);
+          }
+          var monthly = schedule ? schedule[0] : r2(Math.max(0, tot - down) / mo);
+          if (!buyer || !item) { toast("أدخل اسم المشتري والسلعة"); return; }
 
           if (U.instEditId) {
             var ex = S.installments.find(function (x) { return x.id === U.instEditId; });
             if (ex) {
+              var oldDownPaid = ncDownPaid(ex), oldDown = Math.max(0, Number(ex.downPayment) || 0);
               ex.buyer = buyer; ex.phone = phone; ex.item = item;
               ex.costPrice = cost; ex.retailCash = cash; ex.downPayment = down;
               ex.months = mo; ex.round5 = r5; ex.ratePct = down > 0 ? 25 : 30;
               ex.totalInstallment = tot; ex.monthly = monthly; ex.profit = r2(tot - cost);
               ex.invId = invId; ex.invName = inv ? inv.name : ""; ex.invPct = inv ? inv.pct : 0;
+              ex.schedule = schedule; ex.firstDue = firstDue; ex.dueDay = dueDay;
+              ex.downPaid = downPaid; ex.downDue = downDue;
+              if (oldDownPaid && !downPaid) {
+                ex.paidTotal = r2(Math.max(0, (Number(ex.paidTotal) || 0) - oldDown));
+                ex.payments = (ex.payments || []).filter(function (p) { return p.type !== "down"; });
+              } else if (!oldDownPaid && downPaid && down > 0) {
+                ex.paidTotal = r2((Number(ex.paidTotal) || 0) + down);
+                ex.payments = ex.payments || [];
+                ex.payments.unshift({ id: uid(), date: todayISO(), amount: down, note: "مقدم العقد", account: "cash", type: "down" });
+              }
+              var _end = ex.nextDue;
+              ex.nextDue = "";
+              var we = ncWalk(ex);
+              ex.nextDue = we.nextDue || firstDue;
             }
             U.instEditId = null; U.modal = null;
             save("الأقساط", "تعديل عقد: " + buyer); toast("تم حفظ التعديلات");
           } else {
             var today = todayISO();
+            if (nLockedToast(today)) return;
             var contract = {
               id: uid(), date: today, buyer: buyer, phone: phone, item: item, pid: pid || null,
               costPrice: cost, retailCash: cash, downPayment: down, months: mo, round5: r5,
               ratePct: down > 0 ? 25 : 30, totalInstallment: tot, monthly: monthly,
-              profit: r2(tot - cost), paidTotal: down, nextDue: addMonths(today, 1),
+              profit: r2(tot - cost), paidTotal: downPaid ? down : 0, nextDue: firstDue,
+              firstDue: firstDue, dueDay: dueDay, schedule: schedule,
+              downPaid: downPaid, downDue: downDue,
               invId: invId, invName: inv ? inv.name : "", invPct: inv ? inv.pct : 0,
-              payments: down > 0 ? [{ id: uid(), date: today, amount: down, note: "مقدم العقد", account: "cash" }] : []
+              payments: (downPaid && down > 0) ? [{ id: uid(), date: today, amount: down, note: "مقدم العقد", account: "cash", type: "down" }] : []
             };
             S.installments.unshift(contract);
-            if (down > 0) addLedger("in", down, "cash", "مقدم قسط: " + buyer + " (" + item + ")", "installment");
+            if (downPaid && down > 0) addLedger("in", down, "cash", "مقدم قسط: " + buyer + " (" + item + ")", "installment");
             if (pid) {
               var pr = S.products.find(function (x) { return x.id === pid; });
               if (pr && pr.stock > 0) pr.stock = Math.max(0, (Number(pr.stock) || 0) - 1);
             }
             U.modal = null;
             U.view = "installments";
+            if (U.navStack.indexOf("installments") === -1) U.navStack.push("installments");
             save("الأقساط", "إضافة عقد قسط: " + buyer); toast("تم حفظ العقد بنجاح");
           }
         },
@@ -1811,10 +2699,19 @@
           var acc = document.getElementById("pi-acc").value;
           var note = document.getElementById("pi-note").value.trim() || "تحصيل قسط";
           if (amt <= 0) return;
+          var payDate = todayISO();
+          if (nLockedToast(payDate)) return;
+          var down = Math.max(0, Number(c.downPayment) || 0);
+          if (!c.firstDue) c.firstDue = ncFirstDue(c);
+          var downWasUnpaid = down > 0 && !ncDownPaid(c);
           c.paidTotal = r2((Number(c.paidTotal) || 0) + amt);
           c.payments = c.payments || [];
-          c.payments.unshift({ id: uid(), date: todayISO(), amount: amt, note: note, account: acc });
-          c.nextDue = addMonths(c.nextDue || todayISO(), 1);
+          c.payments.unshift({ id: uid(), date: payDate, amount: amt, note: note, account: acc, type: "inst" });
+          if (downWasUnpaid && c.paidTotal >= down) { c.downPaid = true; c.payments[0].note = note + " (يشمل المقدم)"; }
+          var _nd = c.nextDue;
+          c.nextDue = "";
+          var w1 = ncWalk(c);
+          c.nextDue = w1.nextDue || _nd;
           addLedger("in", amt, acc, "تحصيل قسط: " + c.buyer, "installment");
           U.modal = null;
           save("الأقساط", "تحصيل " + fn(amt) + " من " + c.buyer);
@@ -1823,18 +2720,29 @@
         viewInst: function (id) {
           var c = S.installments.find(function (x) { return x.id === id; });
           if (!c) return;
-          var sched = "";
-          for (var i = 1; i <= (Number(c.months) || 1); i++) {
-            sched += '<tr><td>قسط #' + i + '</td><td>' + addMonths(c.date, i) + '</td><td>' + fn(c.monthly) + ' ج.م</td></tr>';
-          }
+          var w = ncWalk(c);
+          var cum = 0;
+          var sched = w.items.map(function (it) {
+            cum = r2(cum + it.amount);
+            var paid = cum <= w.paidList + 0.001;
+            var late = !paid && it.due < todayISO();
+            return '<tr><td>' + it.label + '</td><td>' + it.due + '</td><td>' + fn(it.amount) + ' ج.م</td><td>' +
+              (paid ? '✅ مسدد' : (late ? '⚠️ متأخر' : (w.nextDue === it.due ? '⏳ الجاي' : '—'))) + '</td></tr>';
+          }).join("");
           var pays = (c.payments || []).map(function (p) {
             return '<div class="between" style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12px"><span>' + esc(p.date) + ' • ' + esc(p.note) + '</span><strong class="c-green">+' + fn(p.amount) + '</strong></div>';
           }).join("") || '<div class="c-muted">لا توجد دفعات</div>';
           U.modal = {
             title: "📋 تفاصيل العقد — " + esc(c.buyer),
-            body: '<div style="font-size:12px;margin-bottom:10px">السلعة: <strong>' + esc(c.item) + '</strong> | الشراء: ' + fn(c.costPrice) + ' | الكاش: ' + fn(c.retailCash) + ' | الربح: <strong class="c-green">' + fn(c.profit) + '</strong></div>' +
+            body: '<div style="font-size:12px;margin-bottom:10px">السلعة: <strong>' + esc(c.item) + '</strong> | الشراء: ' + fn(c.costPrice) + ' | الكاش: ' + fn(c.retailCash) + ' | ربح العقد: <strong class="c-green">' + (ncRealized(c).incomplete ? 'غير مكتمل' : fn(c.profit)) + '</strong> | المتحقق: <strong class="c-blue">' + (ncRealized(c).incomplete ? 'غير مكتمل' : fn(ncRealized(c).amount)) + '</strong></div>' +
+              '<div style="font-size:12px;margin-bottom:10px">المتبقي: <strong class="c-red">' + fn(w.remaining) + ' ج.م</strong> • القسط الجاي: <strong>' + (w.nextDue ? w.nextDue + ' (' + fn(w.nextAmount) + ')' : 'لا يوجد') + '</strong>' + (w.overdueAmount > 0 ? ' • ⚠️ متأخر: <strong class="c-red">' + fn(w.overdueAmount) + '</strong>' : '') + '</div>' +
               '<strong>الدفعات المسددة:</strong><div class="card" style="margin-top:6px">' + pays + '</div>' +
-              '<strong>جدول الأقساط التلقائي:</strong><div class="tbl-wrap" style="margin-top:6px"><table><thead><tr><th>القسط</th><th>التاريخ</th><th>القيمة</th></tr></thead><tbody>' + sched + '</tbody></table></div>'
+              '<strong>جدول الأقساط:</strong><div class="tbl-wrap" style="margin-top:6px"><table><thead><tr><th>القسط</th><th>التاريخ</th><th>القيمة</th><th>الحالة</th></tr></thead><tbody>' + sched + '</tbody></table></div>' +
+              '<div class="row" style="margin-top:10px">' +
+                '<button class="btn btn-green" style="flex:1" onclick="A.instReceipt(\'' + id + '\')">🧾 كشف العميل</button>' +
+                '<button class="btn btn-navy" onclick="A.printReceipt(\'' + id + '\')">🖨️ طباعة</button>' +
+                '<button class="btn btn-gold" onclick="A.waReceipt(\'' + id + '\')">💬 واتساب</button>' +
+              '</div>'
           };
           renderModal();
         },
@@ -1991,6 +2899,7 @@
         },
         checkout: function (doPrint, doWA) {
           if (!U.cart.length) { toast("السلة فارغة"); return; }
+          if (nLockedToast(todayISO())) return;
           if (U.posPay === "credit" && !U.posClient.trim()) { toast("أدخل اسم العميل للبيع الآجل"); return; }
           var sub = 0, costTot = 0;
           U.cart.forEach(function (it) { sub += it.qty * it.price; costTot += it.qty * (Number(it.cost) || 0); });
@@ -2399,6 +3308,8 @@
           S.settings.libPhone = document.getElementById("st-phone").value.trim();
           S.settings.pin = document.getElementById("st-pin").value.trim() || "1234";
           S.settings.libAddr = document.getElementById("st-addr").value.trim();
+          var _cp = document.getElementById("st-closepin");
+          if (_cp) S.settings.closePin = _cp.value.trim();
           save("الإعدادات", "تحديث إعدادات المكتبة"); toast("تم حفظ الإعدادات");
         },
         exportJSON: function () {
@@ -2431,11 +3342,512 @@
         }
       };
 
+      /* ======================== NEW: ACTIONS ======================== */
+      function nDownloadCSV(filename, rows) {
+        var csv = "\uFEFF" + rows.map(function (r) {
+          return r.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(",");
+        }).join("\r\n");
+        try {
+          var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = filename;
+          a.click();
+          toast("تم تصدير الملف (يدعم العربي)");
+        } catch (e) { toast("تعذر التصدير على هذا الجهاز"); }
+      }
+
+      function nReceiptText(c) {
+        var w = ncWalk(c);
+        var lines = [];
+        lines.push("السلام عليكم أ/ " + c.buyer);
+        lines.push("كشف حساب من " + S.settings.libName);
+        lines.push("السلعة: " + c.item);
+        lines.push("إجمالي التقسيط: " + fn(c.totalInstallment) + " ج.م");
+        lines.push("المدفوع: " + fn(c.paidTotal) + " ج.م");
+        lines.push("المتبقي: " + fn(w.remaining) + " ج.م");
+        if (w.overdueAmount > 0) lines.push("⚠️ متأخر: " + fn(w.overdueAmount) + " ج.م (" + w.daysLate + " يوم)");
+        if (w.nextDue) lines.push("القسط الجاي: " + nDateLabel(w.nextDue) + " بقيمة " + fn(w.nextAmount) + " ج.م");
+        else if (w.isDone) lines.push("✅ تم سداد كامل المبلغ — شكراً لك");
+        lines.push("شكراً — " + S.settings.libPhone);
+        return lines.join("\n");
+      }
+
+      function nReceiptHtml(c) {
+        var w = ncWalk(c);
+        var sch = ncWalk(c).items;
+        var cum = 0;
+        var rows = sch.map(function (it) {
+          cum = ncR2(cum + it.amount);
+          var paid = cum <= w.paidList + 0.001;
+          var late = !paid && it.due < ncToday();
+          var st = paid ? "✅ مسدد" : (late ? "⚠️ متأخر" : (w.nextDue === it.due ? "⏳ القسط الجاي" : "—"));
+          return '<tr><td>' + it.label + '</td><td>' + nDateLabel(it.due) + '</td><td>' + fn(it.amount) + '</td><td>' + st + '</td></tr>';
+        }).join("");
+        var pays = (c.payments || []).map(function (p) {
+          return '<tr><td>' + nDateLabel(p.date) + '</td><td>' + esc(p.note || "دفعة") + '</td><td>' + fn(p.amount) + '</td></tr>';
+        }).join("");
+        return '<div class="stmt">' +
+          '<div class="stmt-hdr"><div class="stmt-lib">' + esc(S.settings.libName) + '</div>' +
+            '<div class="stmt-sub">كشف حساب عميل — ' + esc(c.buyer) + '</div>' +
+            '<div class="stmt-sub2">' + esc(S.settings.libAddr) + ' • ' + esc(S.settings.libPhone) + '</div></div>' +
+          '<div class="stmt-big">' +
+            '<div><span>الإجمالي</span><strong>' + fn(c.totalInstallment) + '</strong></div>' +
+            '<div><span>المدفوع</span><strong>' + fn(c.paidTotal) + '</strong></div>' +
+            '<div><span>المتبقي</span><strong>' + fn(w.remaining) + '</strong></div>' +
+            '<div><span>' + (w.overdueAmount > 0 ? "متأخر" : "القسط الجاي") + '</span><strong>' + (w.overdueAmount > 0 ? fn(w.overdueAmount) : (w.nextDue ? nDateLabel(w.nextDue) : "-")) + '</strong></div>' +
+          '</div>' +
+          '<table class="stmt-tbl"><tbody>' +
+            '<tr><th>السلعة</th><td>' + esc(c.item) + '</td></tr>' +
+            '<tr><th>المقدم</th><td>' + (Number(c.downPayment) > 0 ? (fn(c.downPayment) + (ncDownPaid(c) ? ' <span class="stmt-note">مدفوع</span>' : ' <span class="stmt-note">مستحق ' + nDateLabel(c.downDue || ncAddMonths(ncFirstDue(c), -1)) + '</span>')) : 'لا يوجد') + '</td></tr>' +
+            '<tr><th>القسط الشهري</th><td>' + fn(c.monthly) + ' ج.م • ' + (c.months || 0) + ' شهر • يوم ' + (c.dueDay || (c.nextDue ? Number(c.nextDue.slice(8, 10)) : "-")) + '</td></tr>' +
+            '<tr><th>الهاتف</th><td>' + esc(c.phone || "-") + '</td></tr>' +
+          '</tbody></table>' +
+          '<div class="stmt-sec">جدول الأقساط</div>' +
+          '<table class="stmt-tbl"><thead><tr><th>القسط</th><th>التاريخ</th><th>القيمة</th><th>الحالة</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+          '<div class="stmt-sec">الدفعات المسجلة (' + (c.payments || []).length + ')</div>' +
+          '<table class="stmt-tbl"><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>' + (pays || '<tr><td colspan="3">لا يوجد</td></tr>') + '</tbody></table>' +
+          '<div class="stmt-foot">هذا الكشف صادر من ' + esc(S.settings.libName) + ' بتاريخ ' + nDateLabel(ncToday()) + '</div>' +
+        '</div>';
+      }
+
+      var NACT = {
+        /* ---------- purchases ---------- */
+        openPurchaseModal: function (id) {
+          var p = id ? nPur().find(function (x) { return x.id === id; }) : null;
+          var invOpts = '<option value="">بدون ممول</option>' + S.investors.map(function (i) {
+            return '<option value="' + i.id + '"' + (p && p.invId === i.id ? ' selected' : '') + '>' + esc(i.name) + '</option>';
+          }).join("");
+          var conOpts = '<option value="">غير مرتبط بعقد</option>' + S.installments.map(function (c) {
+            return '<option value="' + c.id + '"' + (p && p.contractId === c.id ? ' selected' : '') + '>' + esc(c.buyer) + ' — ' + esc(c.item) + '</option>';
+          }).join("");
+          U.modal = {
+            title: p ? "✏️ تعديل شراء" : "➕ تسجيل شراء جديد",
+            body: '<form onsubmit="A.subPurchase(event,\'' + (id || "") + '\')">' +
+              '<div class="field"><label class="lbl">الصنف *</label><input id="pu-i" required value="' + esc(p ? p.item : "") + '" placeholder="مثال: موبايل انفينكس"></div>' +
+              '<div class="grid2">' +
+                '<div class="field"><label class="lbl">المبلغ *</label><input id="pu-a" type="number" step="0.5" required value="' + (p ? p.amount : "") + '"></div>' +
+                '<div class="field"><label class="lbl">التاريخ</label><input id="pu-d" type="date" value="' + (p ? p.date : todayISO()) + '"></div>' +
+              '</div>' +
+              '<div class="field"><label class="lbl">الممول اللي اتدفع من فلوسه *</label><select id="pu-inv">' + invOpts + '</select></div>' +
+              '<div class="field"><label class="lbl">العقد المرتبط (لو اتباع بتقسيط)</label><select id="pu-c">' + conOpts + '</select></div>' +
+              '<label class="chk-row" style="margin-bottom:8px"><input id="pu-s" type="checkbox"' + (p && p.isStock ? ' checked' : '') + '> مخزون (لسه ما اتباعش)</label>' +
+              '<div class="field"><label class="lbl">ملاحظة</label><input id="pu-n" value="' + esc(p ? p.note : "") + '"></div>' +
+              '<button class="btn btn-green" style="width:100%">💾 حفظ</button>' +
+            '</form>'
+          };
+          renderModal();
+        },
+        subPurchase: function (e, id) {
+          e.preventDefault();
+          var item = document.getElementById("pu-i").value.trim();
+          var amount = Number(document.getElementById("pu-a").value) || 0;
+          var date = document.getElementById("pu-d").value || todayISO();
+          var invId = document.getElementById("pu-inv").value || null;
+          var contractId = document.getElementById("pu-c").value || "";
+          var isStock = document.getElementById("pu-s").checked;
+          var note = document.getElementById("pu-n").value.trim();
+          if (!item || amount <= 0) { toast("أدخل الصنف والمبلغ"); return; }
+          if (id) {
+            var ex = nPur().find(function (x) { return x.id === id; });
+            if (ex) { ex.item = item; ex.amount = amount; ex.date = date; ex.invId = invId; ex.contractId = contractId; ex.isStock = isStock; ex.note = note; ex.invName = invId ? invName(invId) : ""; }
+          } else {
+            nPur().unshift({ id: uid(), date: date, item: item, amount: amount, invId: invId, invName: invId ? invName(invId) : "", contractId: contractId, isStock: isStock, note: note, ts: nowISO() });
+          }
+          U.modal = null;
+          save("المشتريات", (id ? "تعديل" : "إضافة") + " شراء: " + item + " بقيمة " + fn(amount));
+          toast("تم حفظ الشراء");
+        },
+        delPurchase: function (id) {
+          var p = nPur().find(function (x) { return x.id === id; });
+          U.modal = {
+            title: "تأكيد الحذف",
+            body: '<p>حذف شراء "' + esc(p ? p.item : "") + '"؟</p><div class="row"><button class="btn btn-red" style="flex:1" onclick="A.doDelPurchase(\'' + id + '\')">نعم، حذف</button><button class="btn btn-ghost" style="flex:1" onclick="A.closeModal()">إلغاء</button></div>'
+          };
+          renderModal();
+        },
+        doDelPurchase: function (id) {
+          S.purchases = nPur().filter(function (x) { return x.id !== id; });
+          U.modal = null; save("المشتريات", "حذف شراء"); toast("تم الحذف");
+        },
+        importPurchases: function () {
+          var added = 0;
+          S.installments.forEach(function (c) {
+            if (!c.invId || !(Number(c.costPrice) > 0)) return;
+            var ex = nPur().find(function (p) { return p.contractId === c.id; });
+            if (ex) return;
+            nPur().unshift({
+              id: uid(), date: c.date || todayISO(), item: c.item, amount: Number(c.costPrice) || 0,
+              invId: c.invId, invName: invName(c.invId), contractId: c.id, isStock: false,
+              note: "من العقد — " + c.buyer, ts: nowISO()
+            });
+            added++;
+          });
+          if (added) save("المشتريات", "استيراد " + added + " شراء من العقود");
+          toast(added ? "تم استيراد " + added + " عملية شراء" : "كل العقود الممولة مسجلة بالفعل");
+        },
+
+        /* ---------- my own installments ---------- */
+        openMyInstModal: function (id) {
+          var m = id ? nMy().find(function (x) { return x.id === id; }) : null;
+          var conOpts = '<option value="">بدون ربط بعقد</option>' + S.installments.map(function (c) {
+            return '<option value="' + c.id + '"' + (m && m.contractId === c.id ? ' selected' : '') + '>' + esc(c.buyer) + ' — ' + esc(c.item) + '</option>';
+          }).join("");
+          U.modal = {
+            title: m ? "✏️ تعديل التزام تمويل" : "➕ إضافة التزام تمويل",
+            body: '<form onsubmit="A.subMyInst(event,\'' + (id || "") + '\')">' +
+              '<div class="grid2">' +
+                '<div class="field"><label class="lbl">العميل *</label><input id="mi-c" required value="' + esc(m ? m.customer : "") + '"></div>' +
+                '<div class="field"><label class="lbl">الجهاز</label><input id="mi-i" value="' + esc(m ? m.item : "") + '"></div>' +
+              '</div>' +
+              '<div class="grid2">' +
+                '<div class="field"><label class="lbl">الجهة</label><select id="mi-p">' +
+                  '<option value="ahly"' + (m && m.provider === "ahly" ? ' selected' : '') + '>البنك الأهلي</option>' +
+                  '<option value="valu"' + (m && m.provider === "valu" ? ' selected' : '') + '>فاليو</option>' +
+                '</select></div>' +
+                '<div class="field"><label class="lbl">يوم الاستحقاق</label><input id="mi-d" type="number" min="1" max="31" value="' + (m ? m.dueDay : 25) + '"></div>' +
+              '</div>' +
+              '<div class="grid2">' +
+                '<div class="field"><label class="lbl">القسط اللي بدفعه *</label><input id="mi-m" type="number" step="0.5" required value="' + (m ? m.monthly : "") + '" oninput="A.myPrev()"></div>' +
+                '<div class="field"><label class="lbl">بياخد من العميل</label><input id="mi-cp" type="number" step="0.5" value="' + (m ? m.customerPays : "") + '" oninput="A.myPrev()"></div>' +
+              '</div>' +
+              '<div class="grid2">' +
+                '<div class="field"><label class="lbl">أول شهر (سنة-شهر)</label><input id="mi-f" type="month" value="' + (m && m.firstMonth ? m.firstMonth : (ncMonthOf(ncToday()))) + '"></div>' +
+                '<div class="field"><label class="lbl">عدد الشهور</label><input id="mi-mo" type="number" min="1" value="' + (m ? m.months : 12) + '" oninput="A.myPrev()"></div>' +
+              '</div>' +
+              '<div class="field"><label class="lbl">المدفوع للممول لحد دلوقتي</label><input id="mi-pd" type="number" step="0.5" value="' + (m ? m.paidToProvider : 0) + '"></div>' +
+              '<div class="field"><label class="lbl">ربط بعقد العميل (اختياري)</label><select id="mi-cid">' + conOpts + '</select></div>' +
+              '<div id="mi-prev" class="card" style="background:var(--gold-bg);padding:8px;font-size:12px;margin-bottom:8px"></div>' +
+              '<button class="btn btn-green" style="width:100%">💾 حفظ</button>' +
+            '</form>'
+          };
+          renderModal();
+          this.myPrev();
+        },
+        myPrev: function () {
+          var el = document.getElementById("mi-prev");
+          if (!el) return;
+          var m = Number(document.getElementById("mi-m").value) || 0;
+          var cp = Number(document.getElementById("mi-cp").value) || 0;
+          var mo = Math.max(1, Number(document.getElementById("mi-mo").value) || 12);
+          el.innerHTML = '<div>• إجمالي الالتزام: <strong>' + fn(m * mo) + ' ج.م</strong></div>' +
+            '<div>• صافي الشهر: <strong class="' + (cp - m >= 0 ? 'c-green' : 'c-red') + '">' + fn(cp - m) + ' ج.م</strong></div>';
+        },
+        subMyInst: function (e, id) {
+          e.preventDefault();
+          var o = {
+            customer: document.getElementById("mi-c").value.trim(),
+            item: document.getElementById("mi-i").value.trim(),
+            provider: document.getElementById("mi-p").value,
+            dueDay: Number(document.getElementById("mi-d").value) || 25,
+            monthly: Number(document.getElementById("mi-m").value) || 0,
+            customerPays: Number(document.getElementById("mi-cp").value) || 0,
+            firstMonth: document.getElementById("mi-f").value || ncMonthOf(ncToday()),
+            months: Math.max(1, Number(document.getElementById("mi-mo").value) || 12),
+            paidToProvider: Number(document.getElementById("mi-pd").value) || 0,
+            contractId: document.getElementById("mi-cid").value || ""
+          };
+          if (!o.customer || o.monthly <= 0) { toast("أدخل العميل وقيمة القسط"); return; }
+          if (id) {
+            var ex = nMy().find(function (x) { return x.id === id; });
+            if (ex) { Object.keys(o).forEach(function (k) { ex[k] = o[k]; }); }
+          } else {
+            o.id = uid(); o.payments = []; o.ts = nowISO();
+            nMy().push(o);
+          }
+          U.modal = null;
+          save("أقساط عليّا", "حفظ التزام تمويل: " + o.customer);
+          toast("تم الحفظ");
+        },
+        delMyInst: function (id) {
+          S.myInst = nMy().filter(function (x) { return x.id !== id; });
+          save("أقساط عليّا", "حذف التزام تمويل"); toast("تم الحذف");
+        },
+        openPayMyInst: function (id) {
+          var m = nMy().find(function (x) { return x.id === id; });
+          if (!m) return;
+          U.modal = {
+            title: "💵 سداد للممول — " + esc(m.customer),
+            body: '<form onsubmit="A.subPayMyInst(event,\'' + id + '\')">' +
+              '<div class="card" style="font-size:12px;margin-bottom:8px">القسط: <strong>' + fn(m.monthly) + ' ج.م</strong> • ' + nProviderName(m.provider) + '</div>' +
+              '<div class="field"><label class="lbl">المبلغ *</label><input id="mp-a" type="number" step="0.5" required value="' + (m.monthly || 0) + '"></div>' +
+              '<div class="field"><label class="lbl">التاريخ</label><input id="mp-d" type="date" value="' + todayISO() + '"></div>' +
+              '<div class="field"><label class="lbl">من حساب</label><select id="mp-acc"><option value="bank">🏦 بنك</option><option value="cash">💵 الدرج (كاش)</option><option value="instapay">📱 إنستا باي</option><option value="wallet">📲 محفظة كاش</option></select></div>' +
+              '<button class="btn btn-green" style="width:100%">✅ تأكيد السداد</button>' +
+            '</form>'
+          };
+          renderModal();
+        },
+        subPayMyInst: function (e, id) {
+          e.preventDefault();
+          var m = nMy().find(function (x) { return x.id === id; });
+          if (!m) return;
+          var amt = Number(document.getElementById("mp-a").value) || 0;
+          var date = document.getElementById("mp-d").value || todayISO();
+          var acc = document.getElementById("mp-acc").value;
+          if (amt <= 0) return;
+          if (nLockedToast(date)) return;
+          m.payments = m.payments || [];
+          m.payments.push({ id: uid(), date: date, amount: amt });
+          m.paidToProvider = r2((Number(m.paidToProvider) || 0) + amt);
+          addLedger("out", amt, acc, "سداد " + nProviderName(m.provider) + ": " + m.customer, "myinst");
+          U.modal = null;
+          save("أقساط عليّا", "سداد " + fn(amt) + " لـ " + nProviderName(m.provider));
+          toast("تم تسجيل السداد");
+        },
+
+        csvPurchases: function () {
+          var rows = [["التاريخ", "الصنف", "المبلغ", "الممول", "العقد المرتبط", "ملاحظة"]];
+          nPur().forEach(function (p) {
+            var c = p.contractId ? nFindInst(p.contractId) : null;
+            rows.push([p.date, p.item, p.amount, invName(p.invId), c ? c.buyer : "", p.note || ""]);
+          });
+          rows.push([]);
+          rows.push(["الممول", "رأس المال", "المشتريات", "قبل التحصيل", "بعد التحصيل"]);
+          S.investors.map(function (i) { return ncInvStat(S, i); }).forEach(function (s) { rows.push([s.name, s.capital, s.purchases, s.cashBefore, s.cashNow]); });
+          nDownloadCSV("المشتريات-" + ncToday() + ".csv", rows);
+        },
+        csvOverdue: function () {
+          var today = ncToday();
+          var rows = [["العميل", "الهاتف", "الصنف", "قيمة القسط", "تاريخ الاستحقاق", "أيام التأخير", "عدد الأقساط المتأخرة", "إجمالي المتأخر", "المتبقي"]];
+          S.installments.forEach(function (c) {
+            var w = ncWalk(c, today);
+            if (w.overdueAmount > 0) rows.push([c.buyer, c.phone || "", c.item, w.nextAmount || c.monthly, w.firstOverdueDue, w.daysLate, w.overdueCount, w.overdueAmount, w.remaining]);
+          });
+          nDownloadCSV("المتأخرات-" + today + ".csv", rows);
+        },
+
+        /* ---------- statements ---------- */
+        printStmt: function (id) {
+          var inv = S.investors.find(function (x) { return x.id === id; });
+          if (!inv) return;
+          var pa = document.getElementById("print-area");
+          pa.innerHTML = ncStmtHtml(inv);
+          window.print();
+        },
+        waStmt: function (id) {
+          var inv = S.investors.find(function (x) { return x.id === id; });
+          if (!inv) return;
+          var s = ncInvStat(S, inv);
+          var msg = "كشف حساب — " + inv.name + "\n" + S.settings.libName + "\n" +
+            "رأس المال: " + fn(s.capital) + " ج.م\n" +
+            "المشتريات من فلوسك: " + fn(s.purchases) + " ج.م\n" +
+            "العقود المموّلة: " + fn(s.contractsTotal) + " ج.م\n" +
+            "المحصّل: " + fn(s.collected) + " ج.م\n" +
+            "الربح المتحقق: " + fn(s.realized) + " ج.م\n" +
+            "نصيبك (التلت): " + fn(s.invShare) + " ج.م\n" +
+            "المدفوع لك: " + fn(s.paidOut) + " ج.م\n" +
+            "المتبقي لك: " + fn(s.dueToInv) + " ج.م\n" +
+            "فلوسك السائلة: " + fn(s.cashNow) + " ج.م";
+          if (inv.phone) openWA(inv.phone, msg); else openWA("", msg);
+        },
+        csvStmt: function (id) {
+          var inv = S.investors.find(function (x) { return x.id === id; });
+          if (!inv) return;
+          var s = ncInvStat(S, inv);
+          var rows = [["كشف حساب ممول", inv.name], ["التاريخ", ncToday()], [],
+            ["البيان", "القيمة"],
+            ["رأس المال", s.capital], ["المشتريات من فلوسه", s.purchases], ["العقود المموّلة", s.contractsTotal],
+            ["المحصّل", s.collected], ["الربح المتحقق", s.realized], ["نصيبه (التلت)", s.invShare],
+            ["المدفوع له", s.paidOut], ["المتبقي له", s.dueToInv], ["الفلوس السائلة", s.cashNow], [],
+            ["العقود", "الإجمالي", "المحصّل", "الربح المتحقق"]];
+          S.installments.filter(function (c) { return c.invId === inv.id; }).forEach(function (c) {
+            var r = ncRealized(c);
+            rows.push([c.buyer, c.totalInstallment, c.paidTotal, r.incomplete ? "غير مكتمل" : r.amount]);
+          });
+          nDownloadCSV("كشف-" + inv.name + "-" + ncToday() + ".csv", rows);
+        },
+        printCombined: function () {
+          var pa = document.getElementById("print-area");
+          pa.innerHTML = ncCombinedHtml();
+          window.print();
+        },
+        waCombined: function () {
+          var stats = S.investors.map(function (i) { return ncInvStat(S, i); });
+          var msg = "كشف أصحاب رأس المال — " + S.settings.libName + "\n" + nDateLabel(ncToday()) + "\n\n";
+          stats.forEach(function (s) {
+            msg += "👤 " + s.name + " (" + s.capPct + "%)\n" +
+              "رأس المال: " + fn(s.capital) + "\nالمشتريات: " + fn(s.purchases) + "\nالمحصّل: " + fn(s.collected) +
+              "\nالربح المتحقق: " + fn(s.realized) + "\nنصيبه: " + fn(s.invShare) + "\nالمدفوع له: " + fn(s.paidOut) +
+              "\nالمتبقي له: " + fn(s.dueToInv) + "\nالسائل: " + fn(s.cashNow) + "\n\n";
+          });
+          openWA("", msg);
+        },
+        csvCombined: function () {
+          var stats = S.investors.map(function (i) { return ncInvStat(S, i); });
+          var keys = [["رأس المال", "capital"], ["المشتريات", "purchases"], ["العقود المموّلة", "contractsTotal"], ["المحصّل", "collected"], ["الربح المتحقق", "realized"], ["نصيبه (التلت)", "invShare"], ["المدفوع له", "paidOut"], ["المتبقي له", "dueToInv"], ["الفلوس السائلة", "cashNow"]];
+          var rows = [["البيان"].concat(stats.map(function (s) { return s.name; }))];
+          keys.forEach(function (k) { rows.push([k[0]].concat(stats.map(function (s) { return s[k[1]]; }))); });
+          nDownloadCSV("كشف-الممولين-" + ncToday() + ".csv", rows);
+        },
+
+        /* ---------- month close ---------- */
+        closeMonth: function (ym) {
+          var rep = ncMonthReport(S, ym);
+          U.modal = {
+            title: "🔒 تقفيل شهر " + ncMonthLabel(ym),
+            body: '<div class="card" style="font-size:12.5px">' +
+              'المحصل: <strong>' + fn(rep.collected) + '</strong><br>' +
+              'الربح المتحقق: <strong>' + fn(rep.realized) + '</strong><br>' +
+              'نصيب الممولين: <strong>' + fn(rep.invShareTotal) + '</strong><br>' +
+              'نصيبي: <strong>' + fn(rep.myShare) + '</strong><br>' +
+              'المشتريات: <strong>' + fn(rep.purchases) + '</strong><br>' +
+              'الأهلي: <strong>' + fn(rep.ahlyDue) + '</strong> • فاليو: <strong>' + fn(rep.valuDue) + '</strong><br>' +
+              'متأخرين: <strong>' + rep.overdueCount + '</strong> (' + fn(rep.overdueAmount) + ')' +
+              '</div><p style="font-size:12px">بعد التقفيل مش هينفع تعدل في حركات الشهر ده إلا بكلمة السر.</p>' +
+              '<div class="row"><button class="btn btn-red" style="flex:1" onclick="A.doCloseMonth(\'' + ym + '\')">تأكيد التقفيل</button>' +
+              '<button class="btn btn-ghost" style="flex:1" onclick="A.closeModal()">إلغاء</button></div>'
+          };
+          renderModal();
+        },
+        doCloseMonth: function (ym) {
+          var rep = ncMonthReport(S, ym);
+          var ex = nClosing(ym);
+          if (ex) { ex.locked = true; ex.closedAt = ncToday(); ex.report = rep; }
+          else nCls().push({ id: uid(), month: ym, closedAt: ncToday(), locked: true, report: rep });
+          U.modal = null;
+          save("تقفيل الشهر", "تقفيل شهر " + ncMonthLabel(ym));
+          toast("تم تقفيل شهر " + ncMonthLabel(ym));
+        },
+        openUnlockMonth: function (ym) {
+          U.modal = {
+            title: "🔓 فتح شهر " + ncMonthLabel(ym),
+            body: '<form onsubmit="A.subUnlockMonth(event,\'' + ym + '\')">' +
+              '<div class="field"><label class="lbl">كلمة السر</label><input id="ul-pass" type="password" required autofocus></div>' +
+              '<button class="btn btn-gold" style="width:100%">فتح الشهر</button></form>'
+          };
+          renderModal();
+        },
+        subUnlockMonth: function (e, ym) {
+          e.preventDefault();
+          var v = document.getElementById("ul-pass").value.trim();
+          var pin = String(S.settings.closePin || S.settings.pin || "1234");
+          if (v !== pin) { toast("كلمة السر غير صحيحة"); return; }
+          var ex = nClosing(ym);
+          if (ex) { ex.locked = false; ex.openedAt = ncToday(); }
+          U.modal = null;
+          save("تقفيل الشهر", "فتح شهر " + ncMonthLabel(ym));
+          toast("تم فتح الشهر — يمكن التعديل الآن");
+        },
+        printClose: function (ym) {
+          var pa = document.getElementById("print-area");
+          var save = U.closeMonth; U.closeMonth = ym;
+          pa.innerHTML = ncCloseHtml();
+          U.closeMonth = save;
+          window.print();
+        },
+        waClose: function (ym) {
+          var rep = ncMonthReport(S, ym);
+          var msg = "تقرير تقفيل شهر " + ncMonthLabel(ym) + "\n" + S.settings.libName + "\n\n" +
+            "المحصل: " + fn(rep.collected) + " ج.م\n" +
+            "الربح المتحقق: " + fn(rep.realized) + " ج.م\n" +
+            "نصيب الممولين: " + fn(rep.invShareTotal) + " ج.م\n" +
+            "نصيبي: " + fn(rep.myShare) + " ج.م\n" +
+            "مبيعات الكاشير: " + fn(rep.cashierTotal) + " ج.م\n" +
+            "المشتريات: " + fn(rep.purchases) + " ج.م\n" +
+            "أدفعه للأهلي: " + fn(rep.ahlyDue) + " ج.م\n" +
+            "أدفعه لفاليو: " + fn(rep.valuDue) + " ج.م\n" +
+            "متأخرين: " + rep.overdueCount + " عميل (" + fn(rep.overdueAmount) + " ج.م)";
+          openWA("", msg);
+        },
+
+        /* ---------- customer receipt ---------- */
+        instReceipt: function (id) {
+          var c = nFindInst(id);
+          if (!c) return;
+          U.modal = {
+            title: "🧾 كشف العميل — " + esc(c.buyer),
+            body: nReceiptHtml(c) +
+              '<div class="row" style="margin-top:10px">' +
+                '<button class="btn btn-navy" style="flex:1" onclick="A.printReceipt(\'' + id + '\')">🖨️ طباعة</button>' +
+                '<button class="btn btn-green" style="flex:1" onclick="A.waReceipt(\'' + id + '\')">💬 واتساب</button>' +
+              '</div>'
+          };
+          renderModal();
+        },
+        printReceipt: function (id) {
+          var c = nFindInst(id);
+          if (!c) return;
+          document.getElementById("print-area").innerHTML = nReceiptHtml(c);
+          window.print();
+        },
+        waReceipt: function (id) {
+          var c = nFindInst(id);
+          if (!c) return;
+          openWA(c.phone, nReceiptText(c));
+        },
+        waAllOverdue: function () {
+          var rows = [];
+          S.installments.forEach(function (c) {
+            var w = ncWalk(c);
+            if (w.overdueAmount > 0) rows.push({ c: c, w: w });
+          });
+          U.modal = {
+            title: "💬 تذكير المتأخرين (" + rows.length + ")",
+            body: rows.length === 0 ? '<div class="c-muted">لا يوجد متأخرون</div>' :
+              rows.map(function (r) {
+                return '<div class="between" style="padding:6px 0;border-bottom:1px solid var(--border);font-size:12px">' +
+                  '<span>' + esc(r.c.buyer) + ' — ' + fn(r.w.overdueAmount) + '</span>' +
+                  '<button class="btn btn-sm btn-green" onclick="A.waInst(\'' + r.c.id + '\')">إرسال</button></div>';
+              }).join("")
+          };
+          renderModal();
+        },
+
+        /* ---------- schedule builder inside contract modal ---------- */
+        renderSched: function (auto) {
+          var box = document.getElementById("in-sched-box");
+          if (!box) return;
+          var mo = Math.max(1, Number((document.getElementById("in-mo") || {}).value) || 6);
+          var down = Number((document.getElementById("in-down") || {}).value) || 0;
+          var tot = Number((document.getElementById("in-tot") || {}).value) || 0;
+          var inst = Math.max(0, tot - down);
+          var base = ncR2(inst / mo);
+          var prev = [];
+          var old = document.querySelectorAll(".sched-in");
+          for (var k = 0; k < old.length; k++) prev.push(Number(old[k].value) || 0);
+          var html = "";
+          for (var i = 1; i <= mo; i++) {
+            var v = base;
+            if (i === 1) v = ncR2(inst - base * (mo - 1));
+            if (!auto && prev[i - 1] != null) v = prev[i - 1];
+            html += '<div class="field" style="margin-bottom:4px"><label class="lbl">قسط ' + i + '</label>' +
+              '<input class="sched-in" type="number" step="0.5" value="' + v + '" oninput="A.schedSum()"></div>';
+          }
+          box.innerHTML = '<div class="grid3">' + html + '</div><div id="sched-sum" class="c-muted" style="font-size:11.5px;margin-top:4px"></div>';
+          this.schedSum();
+        },
+        toggleSched: function (on) {
+          var box = document.getElementById("in-sched-box");
+          if (!box) return;
+          box.style.display = on ? "block" : "none";
+          if (on) this.renderSched(true);
+        },
+        schedSum: function () {
+          var els = document.querySelectorAll(".sched-in");
+          var s = 0;
+          for (var i = 0; i < els.length; i++) s += Number(els[i].value) || 0;
+          var el = document.getElementById("sched-sum");
+          if (!el) return;
+          var down = Number((document.getElementById("in-down") || {}).value) || 0;
+          var tot = ncR2(s + down);
+          var t = document.getElementById("in-tot");
+          if (t) t.value = tot;
+          el.innerHTML = "مجموع الأقساط: <strong>" + fn(s) + "</strong> + المقدم " + fn(down) + " = إجمالي <strong>" + fn(tot) + "</strong>";
+          this.instManualTot();
+        }
+      };
+      Object.assign(window.A, NACT);
+
       /* ======================== BOOT ======================== */
       document.addEventListener("DOMContentLoaded", function () {
         try {
           loadLocal();
-          try { window.history.replaceState({ view: "home" }, "", ""); } catch (e) {}
+          try {
+            var _hv = hashView();
+            if (_hv && _hv !== "home" && KNOWN_VIEWS.indexOf(_hv) !== -1) { U.view = _hv; U.navStack = ["home", _hv]; }
+            window.history.replaceState({ view: U.view }, "", "#/" + U.view);
+          } catch (e) {}
           render();
                     if (navigator.onLine !== false) initFirebaseLazy();
           if (U.view === "employees" && U.empTab === "att") A.attPrev();
@@ -2445,798 +3857,5 @@
       });
     })();
   </script>
-  <!-- ====== SAMIR ONLINE LIBRARY: 10-FEATURE UPGRADE PATCH ====== -->
-<script>
-(function () {
-  "use strict";
-
-  var PATCH_KEY = "samir_library_patch_v1";
-  var P = loadPatch();
-
-  function loadPatch() {
-    try {
-      var d = JSON.parse(localStorage.getItem(PATCH_KEY) || "{}");
-      return {
-        myDebts: Array.isArray(d.myDebts) ? d.myDebts : [],       // أقساط عليّا (الأهلي / فاليو)
-        purchases: Array.isArray(d.purchases) ? d.purchases : [], // المشتريات
-        closings: Array.isArray(d.closings) ? d.closings : [],    // تقفيل الشهر
-        closedMonths: d.closedMonths || {},                       // الشهور المقفلة بـ PIN
-        customSched: d.customSched || {},                         // جداول الأقساط غير المتساوية
-        deferredDown: d.deferredDown || {}                        // المقدم المؤجل
-      };
-    } catch (e) {
-      return { myDebts: [], purchases: [], closings: [], closedMonths: {}, customSched: {}, deferredDown: {} };
-    }
-  }
-  function savePatch() {
-    try { localStorage.setItem(PATCH_KEY, JSON.stringify(P)); } catch (e) {}
-  }
-
-  function getAppState() {
-    try { return JSON.parse(localStorage.getItem("samir_library_v9_state") || "{}"); } catch (e) { return {}; }
-  }
-  function saveAppState(st) {
-    try { localStorage.setItem("samir_library_v9_state", JSON.stringify(st)); } catch (e) {}
-  }
-
-  function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
-  function fn(n) { return r2(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
-  function todayISO() {
-    var d = new Date();
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-  function openWA(phone, msg) {
-    var d = String(phone || "").replace(/\D/g, "");
-    if (d.startsWith("01") && d.length === 11) d = "2" + d;
-    window.open("https://wa.me/" + d + "?text=" + encodeURIComponent(msg), "_blank");
-  }
-  function copyText(txt) {
-    var ta = document.createElement("textarea");
-    ta.value = txt; document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); alert("تم النسخ بنجاح"); } catch (e) {}
-    document.body.removeChild(ta);
-  }
-  function downloadCSV(filename, rows) {
-    var csv = "\uFEFF" + rows.map(function (r) {
-      return r.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(",");
-    }).join("\n");
-    var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
-  }
-
-  /* ================== 1. إصلاح زرار الرجوع ================== */
-  var backStack = [];
-  window.addEventListener("popstate", function () {
-    var patchModal = document.getElementById("patch-modal-bg");
-    if (patchModal) {
-      patchModal.remove();
-      try { history.pushState({ p: 1 }, "", ""); } catch (e) {}
-      return;
-    }
-    var origModal = document.getElementById("modal-root");
-    if (origModal && origModal.innerHTML.trim() !== "") {
-      if (window.A && window.A.closeModal) window.A.closeModal();
-      return;
-    }
-  });
-
-  function showModal(title, html) {
-    var old = document.getElementById("patch-modal-bg");
-    if (old) old.remove();
-    try { history.pushState({ patchModal: 1 }, "", ""); } catch (e) {}
-    var bg = document.createElement("div");
-    bg.id = "patch-modal-bg";
-    bg.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.68);display:flex;align-items:flex-end;justify-content:center;padding:10px;";
-    bg.onclick = function (e) { if (e.target === bg) bg.remove(); };
-    bg.innerHTML =
-      '<div style="width:100%;max-width:560px;max-height:88vh;overflow-y:auto;background:var(--card,#fff);color:var(--text,#0f172a);border-radius:20px;border:1.5px solid #d4a017;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.35)">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px">' +
-          '<strong style="font-size:15px">' + title + '</strong>' +
-          '<button onclick="document.getElementById(\'patch-modal-bg\').remove()" style="padding:5px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;font-weight:800">✕ إغلاق</button>' +
-        '</div>' +
-        '<div id="patch-modal-body">' + html + '</div>' +
-      '</div>';
-    document.body.appendChild(bg);
-  }
-
-  /* ================== زر عائم صغير لفتح مركز الإضافات الـ 10 ================== */
-  function injectFab() {
-    if (document.getElementById("patch-tools-btn")) return;
-    var btn = document.createElement("button");
-    btn.id = "patch-tools-btn";
-    btn.innerHTML = "⚡ إضافات";
-    btn.style.cssText = "position:fixed;left:12px;bottom:78px;z-index:55;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fde68a;border:1.5px solid #d4a017;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;";
-    btn.onclick = openHub;
-    document.body.appendChild(btn);
-  }
-  
-  function openHub() {
-    var d = new Date().getDate();
-    var remind = (d === 24 || d === 30) ? '<div style="background:#fef2f2;color:#dc2626;border:1px solid #dc2626;padding:8px;border-radius:10px;margin-bottom:10px;font-weight:800;font-size:12px">🔔 تذكير اليوم (' + d + '): راجع المتأخرات ومستحقات الممولين وأقساط عليّا!</div>' : '';
-    showModal("⚡ مركز الإضافات المطوّرة", remind +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-        '<button class="btn btn-red" onclick="PATCH.openOverdue()">⏰ المتأخرات والتنبيهات</button>' +
-        '<button class="btn btn-blue" onclick="PATCH.openMyDebts()">💳 أقساط عليّا (أهلي/فاليو)</button>' +
-        '<button class="btn btn-gold" onclick="PATCH.openPurchases()">🛍️ المشتريات والممولين</button>' +
-        '<button class="btn btn-navy" onclick="PATCH.openInvestorReport()">💼 كشف الممولين</button>' +
-        '<button class="btn btn-green" onclick="PATCH.openMonthlyClosing()">📆 تقفيل الشهر الشامل</button>' +
-        '<button class="btn btn-ghost" onclick="PATCH.openClientReceipts()">🧾 إيصال/كشف عميل</button>' +
-        '<button class="btn btn-ghost" onclick="PATCH.openUnevenSched()">📅 جدول غير متساوي</button>' +
-        '<button class="btn btn-green" onclick="PATCH.openExcelExports()">📥 تصدير Excel / CSV</button>' +
-      '</div>'
-    );
-  }
-
-  /* ================== 2. شاشة المتأخرات والتنبيهات (تذكير 24 و 30) ================== */
-  function openOverdue() {
-    var st = getAppState(), today = todayISO();
-    var list = (st.installments || []).filter(function (c) {
-      var rem = r2((Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0));
-      return rem > 0 && c.nextDue && c.nextDue <= today;
-    });
-    var html = '<div style="font-size:12px;margin-bottom:8px;color:var(--muted)">تذكير تلقائي يوم <strong>24 و30</strong> من كل شهر. المتأخرات الحالية: <strong>' + list.length + '</strong></div>' +
-      (list.length === 0 ? '<div class="card" style="text-align:center">✅ لا توجد أقساط متأخرة حالياً</div>' :
-      list.map(function (c) {
-        var rem = r2((Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0));
-        return '<div class="card" style="margin-bottom:8px;border:1px solid #dc2626">' +
-          '<div class="between"><strong>' + esc(c.buyer) + '</strong><span class="badge b-red">مستحق ' + esc(c.nextDue) + '</span></div>' +
-          '<div style="font-size:12px;margin:4px 0">' + esc(c.item) + ' • القسط: <strong>' + fn(c.monthly) + '</strong> • المتبقي: <strong>' + fn(rem) + '</strong></div>' +
-          '<button class="btn btn-sm btn-gold" onclick="PATCH.waOverdue(\'' + esc(c.phone || "") + '\',\'' + esc(c.buyer) + '\',' + c.monthly + ',' + rem + ',\'' + esc(c.nextDue) + '\')">💬 تذكير واتساب</button>' +
-        '</div>';
-      }).join(""));
-    showModal("⏰ شاشة المتأخرات والتنبيهات", html);
-  }
-
-  /* ================== 3. قسم المشتريات وربطه بالممولين ================== */
-  function openPurchases() {
-    var st = getAppState();
-    var invOpts = '<option value="">شخصي 100%</option>' + (st.investors || []).map(function (i) {
-      return '<option value="' + esc(i.id) + '">' + esc(i.name) + '</option>';
-    }).join("");
-    var listHtml = P.purchases.map(function (x, i) {
-      return '<div class="between" style="padding:6px 0;border-bottom:1px solid #e2e8f0;font-size:12px">' +
-        '<div><strong>' + esc(x.item) + '</strong><br><span style="color:#64748b">' + esc(x.date) + ' • ' + esc(x.invName || "شخصي") + '</span></div>' +
-        '<div><strong>' + fn(x.cost) + ' ج.م</strong> <button class="btn btn-sm btn-red" onclick="PATCH.delPurchase(' + i + ')">✕</button></div>' +
-      '</div>';
-    }).join("") || '<div style="color:#64748b;text-align:center">لا توجد مشتريات مسجلة</div>';
-    showModal("🛍️ قسم المشتريات",
-      '<form onsubmit="PATCH.addPurchase(event)" style="margin-bottom:12px">' +
-        '<div class="field"><label class="lbl">الصنف / البضاعة *</label><input id="pp-item" required></div>' +
-        '<div class="grid2"><div class="field"><label class="lbl">التكلفة (ج.م) *</label><input id="pp-cost" type="number" step="0.5" required></div>' +
-        '<div class="field"><label class="lbl">الممول</label><select id="pp-inv">' + invOpts + '</select></div></div>' +
-        '<button class="btn btn-green" style="width:100%">💾 حفظ المشتريات</button>' +
-      '</form>' + listHtml
-    );
-  }
-
-  /* ================== 4. أقساط عليّا (الأهلي / فاليو) ================== */
-  function openMyDebts() {
-    var tot = 0; P.myDebts.forEach(function (d) { if (!d.paid) tot += Number(d.amount) || 0; });
-    var listHtml = P.myDebts.map(function (d, i) {
-      return '<div class="between" style="padding:7px 0;border-bottom:1px solid #e2e8f0;font-size:12px">' +
-        '<div><strong>' + esc(d.source) + ' — ' + esc(d.title) + '</strong><br><span style="color:#64748b">الاستحقاق: ' + esc(d.due) + '</span></div>' +
-        '<div style="display:flex;gap:4px;align-items:center"><strong class="' + (d.paid ? "c-green" : "c-red") + '">' + fn(d.amount) + '</strong>' +
-        '<button class="btn btn-sm ' + (d.paid ? "btn-ghost" : "btn-green") + '" onclick="PATCH.toggleMyDebt(' + i + ')">' + (d.paid ? "✅" : "سداد") + '</button>' +
-        '<button class="btn btn-sm btn-red" onclick="PATCH.delMyDebt(' + i + ')">✕</button></div>' +
-      '</div>';
-    }).join("") || '<div style="color:#64748b;text-align:center">لا توجد التزامات مسجلة</div>';
-    showModal("💳 أقساط عليّا (منفصلة عن العملاء)",
-      '<div class="card" style="text-align:center;margin-bottom:8px">إجمالي غير المسدد: <strong class="c-red">' + fn(tot) + ' ج.م</strong></div>' +
-      '<form onsubmit="PATCH.addMyDebt(event)" style="margin-bottom:10px">' +
-        '<div class="grid2"><div class="field"><label class="lbl">الجهة</label><select id="md-src"><option>الأهلي</option><option>فاليو</option><option>أخرى</option></select></div>' +
-        '<div class="field"><label class="lbl">تاريخ الاستحقاق</label><input id="md-due" type="date" value="' + todayISO() + '"></div></div>' +
-        '<div class="grid2"><div class="field"><label class="lbl">البيان *</label><input id="md-title" required placeholder="موبايل / جهاز"></div>' +
-        '<div class="field"><label class="lbl">المبلغ *</label><input id="md-amt" type="number" step="0.5" required></div></div>' +
-        '<button class="btn btn-blue" style="width:100%">➕ إضافة التزام</button>' +
-      '</form>' + listHtml
-    );
-  }
-
-  /* ================== 5. كشف الممول الفردي والمجمّع ================== */
-  function openInvestorReport() {
-    var st = getAppState();
-    var lines = ["كشف الممولين المجمّع - " + (st.settings ? st.settings.libName : "مكتبة أونلاين"), "التاريخ: " + todayISO(), "-------------------"];
-    var cards = (st.investors || []).map(function (inv) {
-      var cap = Number(inv.capital) || 0, used = 0, share = 0, realized = 0;
-      (st.installments || []).forEach(function (c) {
-        if (c.invId === inv.id) {
-          var pct = (Number(c.invPct) || Number(inv.pct) || 33.33) / 100;
-          var tot = Number(c.totalInstallment) || 0, paid = Number(c.paidTotal) || 0, prof = Number(c.profit) || 0;
-          var ratio = tot > 0 ? Math.min(1, Math.max(0, paid / tot)) : 0;
-          used = r2(used + (Number(c.costPrice) || 0));
-          share = r2(share + prof * pct);
-          realized = r2(realized + prof * ratio * pct);
-        }
-      });
-      var paidOut = Number(inv.paidOut) || 0;
-      var due = r2(Math.max(0, realized - paidOut));
-      lines.push("• " + inv.name + " | رأس مال: " + fn(cap) + " | مشغّل: " + fn(used) + " | محقق: " + fn(realized) + " | متبقي له: " + fn(due));
-      return '<div class="card" style="margin-bottom:8px;border:1px solid #2563eb">' +
-        '<strong>' + esc(inv.name) + '</strong>' +
-        '<div style="font-size:12px;margin:4px 0">رأس المال: ' + fn(cap) + ' | المشغّل: ' + fn(used) + ' | المحقق فعلياً: <strong class="c-green">' + fn(realized) + '</strong> | المتبقي له: <strong class="c-gold">' + fn(due) + '</strong></div>' +
-        '<div class="row"><button class="btn btn-sm btn-gold" onclick="PATCH.waInvRep(\'' + esc(inv.name) + '\',' + cap + ',' + used + ',' + realized + ',' + due + ')">💬 واتساب</button>' +
-        '<button class="btn btn-sm btn-ghost" onclick="PATCH.copyStr(\'' + esc(lines[lines.length - 1]) + '\')">📋 نسخ</button></div>' +
-      '</div>';
-    }).join("") || '<div style="color:#64748b;text-align:center">لا يوجد ممولين</div>';
-    showModal("💼 كشف الممولين الفردي والمجمّع",
-      '<div class="row" style="margin-bottom:10px">' +
-        '<button class="btn btn-sm btn-navy" style="flex:1" onclick="PATCH.copyAllInv()">📋 نسخ الكشف المجمّع</button>' +
-        '<button class="btn btn-sm btn-green" style="flex:1" onclick="PATCH.exportInvCSV()">📥 Excel</button>' +
-      '</div>' + cards
-    );
-  }
-
-  /* ================== 6. المقدم المؤجل وجدول الأقساط غير المتساوي ================== */
-  function openUnevenSched() {
-    var st = getAppState();
-    var opts = (st.installments || []).map(function (c) {
-      return '<option value="' + esc(c.id) + '">' + esc(c.buyer) + ' — ' + esc(c.item) + '</option>';
-    }).join("");
-    showModal("📅 مقدم مؤجل / جدول غير متساوي",
-      '<form onsubmit="PATCH.saveUneven(event)">' +
-        '<div class="field"><label class="lbl">اختر العقد</label><select id="us-id">' + opts + '</select></div>' +
-        '<div class="field"><label class="lbl">مقدم مؤجل (إن وجد)</label><input id="us-def" type="number" step="0.5" placeholder="0"></div>' +
-        '<div class="field"><label class="lbl">قيم الأقساط مفصولة بفاصلة (مثال: 500,500,1000,700)</label><input id="us-vals" placeholder="500,500,1000"></div>' +
-        '<button class="btn btn-green" style="width:100%">💾 حفظ الجدول للعقد</button>' +
-      '</form>'
-    );
-  }
-
-  /* ================== 7. تقفيل الشهر الشامل (الأقساط + مبيعات الكاش) ================== */
-  function openMonthlyClosing(month) {
-    var st = getAppState();
-    var ym = month || todayISO().slice(0, 7);
-    var cashSales = 0, cashProfit = 0;
-    (st.invoices || []).forEach(function (inv) {
-      if (!inv.returned && (inv.date || "").slice(0, 7) === ym) {
-        cashSales = r2(cashSales + (Number(inv.total) || 0));
-        cashProfit = r2(cashProfit + (Number(inv.profit) || 0));
-      }
-    });
-    var instCollected = 0, instProfitRealized = 0;
-    (st.installments || []).forEach(function (c) {
-      var tot = Number(c.totalInstallment) || 0, prof = Number(c.profit) || 0;
-      (c.payments || []).forEach(function (p) {
-        if ((p.date || "").slice(0, 7) === ym) {
-          var amt = Number(p.amount) || 0;
-          instCollected = r2(instCollected + amt);
-          if (tot > 0) instProfitRealized = r2(instProfitRealized + prof * (amt / tot));
-        }
-      });
-    });
-    var expenses = 0;
-    (st.ledger || []).forEach(function (l) {
-      if (l.type === "out" && l.ref === "expense" && (l.date || "").slice(0, 7) === ym) expenses = r2(expenses + (Number(l.amount) || 0));
-    });
-    var netMonth = r2(cashProfit + instProfitRealized - expenses);
-    var locked = !!P.closedMonths[ym];
-    showModal("📆 تقفيل الشهر الشامل (" + ym + ")",
-      '<div class="field"><label class="lbl">اختر الشهر</label><input type="month" value="' + ym + '" onchange="PATCH.openMonthlyClosing(this.value)"></div>' +
-      '<div class="grid2" style="margin-bottom:10px">' +
-        '<div class="kpi"><div class="kl">مبيعات الكاش (المكتبة)</div><div class="kv c-blue">' + fn(cashSales) + '</div></div>' +
-        '<div class="kpi"><div class="kl">ربح الكاش (المكتبة)</div><div class="kv c-green">' + fn(cashProfit) + '</div></div>' +
-        '<div class="kpi"><div class="kl">محصل الأقساط</div><div class="kv c-blue">' + fn(instCollected) + '</div></div>' +
-        '<div class="kpi"><div class="kl">ربح الأقساط المتحقق</div><div class="kv c-green">' + fn(instProfitRealized) + '</div></div>' +
-      '</div>' +
-      '<div class="card" style="text-align:center;margin-bottom:10px">المصروفات: <strong class="c-red">' + fn(expenses) + '</strong><br>صافي ربح الشهر الكلي: <strong style="font-size:19px" class="c-green">' + fn(netMonth) + ' ج.م</strong></div>' +
-      '<div class="row">' +
-        '<button class="btn ' + (locked ? "btn-red" : "btn-navy") + '" style="flex:1" onclick="PATCH.toggleCloseMonth(\'' + ym + '\')">' + (locked ? "🔓 فتح الشهر بـ PIN" : "🔒 قفل الشهر بـ PIN") + '</button>' +
-        '<button class="btn btn-green" onclick="PATCH.exportMonthCSV(\'' + ym + '\',' + cashSales + ',' + cashProfit + ',' + instCollected + ',' + instProfitRealized + ',' + expenses + ',' + netMonth + ')">📥 Excel</button>' +
-      '</div>'
-    );
-  }
-
-  /* ================== 8. إيصال / كشف لكل عميل لوحده ================== */
-  function openClientReceipts() {
-    var st = getAppState();
-    var q = (document.getElementById("cr-q") ? document.getElementById("cr-q").value : "").toLowerCase();
-    var list = (st.installments || []).filter(function (c) {
-      return !q || ((c.buyer || "") + " " + (c.phone || "")).toLowerCase().indexOf(q) !== -1;
-    });
-    var html = '<input id="cr-q" placeholder="🔍 بحث بالاسم أو الموبايل..." oninput="PATCH.openClientReceipts()" value="' + esc(q) + '" style="margin-bottom:10px">' +
-      list.map(function (c) {
-        var rem = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
-        return '<div class="card" style="margin-bottom:8px">' +
-          '<strong>' + esc(c.buyer) + '</strong> — ' + esc(c.item) +
-          '<div style="font-size:11.5px;margin:4px 0">مدفوع: <strong class="c-green">' + fn(c.paidTotal) + '</strong> | متبقي: <strong class="c-red">' + fn(rem) + '</strong> | القسط الجاي: <strong>' + esc(c.nextDue || "-") + '</strong></div>' +
-          '<div class="row">' +
-            '<button class="btn btn-sm btn-gold" onclick="PATCH.waReceipt(\'' + esc(c.id) + '\')">💬 واتساب</button>' +
-            '<button class="btn btn-sm btn-navy" onclick="if(window.A&&A.printInst)A.printInst(\'' + esc(c.id) + '\')">🖨️ طباعة</button>' +
-          '</div>' +
-        '</div>';
-      }).join("");
-    showModal("🧾 إيصال / كشف لكل عميل", html || '<div style="text-align:center;color:#64748b">لا يوجد عملاء</div>');
-  }
-
-  /* ================== 9. تصدير الكشوف Excel / CSV ================== */
-  function openExcelExports() {
-    showModal("📥 تصدير الكشوف Excel (CSV)",
-      '<div style="display:grid;gap:8px">' +
-        '<button class="btn btn-green" onclick="PATCH.exportInstCSV()">📊 تصدير كل عقود الأقساط (CSV)</button>' +
-        '<button class="btn btn-blue" onclick="PATCH.exportInvCSV()">💼 تصدير كشف الممولين (CSV)</button>' +
-        '<button class="btn btn-gold" onclick="if(window.A&&A.exportCSV)A.exportCSV()">📒 تصدير كشف الحساب والخزنة (CSV)</button>' +
-      '</div>'
-    );
-  }
-
-  window.PATCH = {
-    openHub: openHub,
-    openOverdue: openOverdue,
-    openPurchases: openPurchases,
-    openMyDebts: openMyDebts,
-    openInvestorReport: openInvestorReport,
-    openUnevenSched: openUnevenSched,
-    openMonthlyClosing: openMonthlyClosing,
-    openClientReceipts: openClientReceipts,
-    openExcelExports: openExcelExports,
-    copyStr: copyText,
-    waOverdue: function (ph, name, m, rem, due) {
-      openWA(ph, "السلام عليكم أ/ " + name + "\nتذكير بقسطك المستحق بتاريخ " + due + "\nقيمة القسط: " + fn(m) + " ج.م\nإجمالي المتبقي: " + fn(rem) + " ج.م");
-    },
-    addPurchase: function (e) {
-      e.preventDefault();
-      var st = getAppState();
-      var invId = document.getElementById("pp-inv").value;
-      var inv = (st.investors || []).find(function (x) { return x.id === invId; });
-      P.purchases.unshift({ date: todayISO(), item: document.getElementById("pp-item").value.trim(), cost: Number(document.getElementById("pp-cost").value) || 0, invId: invId, invName: inv ? inv.name : "شخصي" });
-      savePatch(); openPurchases();
-    },
-    delPurchase: function (i) { P.purchases.splice(i, 1); savePatch(); openPurchases(); },
-    addMyDebt: function (e) {
-      e.preventDefault();
-      P.myDebts.unshift({ source: document.getElementById("md-src").value, due: document.getElementById("md-due").value, title: document.getElementById("md-title").value.trim(), amount: Number(document.getElementById("md-amt").value) || 0, paid: false });
-      savePatch(); openMyDebts();
-    },
-    toggleMyDebt: function (i) { P.myDebts[i].paid = !P.myDebts[i].paid; savePatch(); openMyDebts(); },
-    delMyDebt: function (i) { P.myDebts.splice(i, 1); savePatch(); openMyDebts(); },
-    waInvRep: function (name, cap, used, real, due) {
-      openWA("", "كشف حساب الممول: " + name + "\nرأس المال: " + fn(cap) + "\nالمشغّل: " + fn(used) + "\nالأرباح المحققة فعلياً: " + fn(real) + "\nالمتبقي للصرف: " + fn(due) + " ج.م");
-    },
-    copyAllInv: function () {
-      var st = getAppState();
-      var lines = ["كشف الممولين المجمّع - " + todayISO()];
-      (st.investors || []).forEach(function (inv) { lines.push("• " + inv.name + " | رأس مال: " + fn(inv.capital)); });
-      copyText(lines.join("\n"));
-    },
-    saveUneven: function (e) {
-      e.preventDefault();
-      var id = document.getElementById("us-id").value;
-      P.deferredDown[id] = Number(document.getElementById("us-def").value) || 0;
-      P.customSched[id] = document.getElementById("us-vals").value.split(",").map(function (s) { return Number(s.trim()) || 0; }).filter(Boolean);
-      savePatch(); alert("تم حفظ الجدول غير المتساوي والمقدم المؤجل بنجاح");
-    },
-    toggleCloseMonth: function (ym) {
-      var st = getAppState();
-      var pin = prompt("أدخل رمز الـ PIN:");
-      if (pin !== String((st.settings && st.settings.pin) || "1234")) { alert("رمز PIN غير صحيح"); return; }
-      P.closedMonths[ym] = !P.closedMonths[ym];
-      savePatch(); openMonthlyClosing(ym);
-    },
-    waReceipt: function (id) {
-      var st = getAppState();
-      var c = (st.installments || []).find(function (x) { return x.id === id; });
-      if (!c) return;
-      var rem = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
-      var msg = "إيصال وكشف حساب - " + (st.settings ? st.settings.libName : "مكتبة أونلاين") +
-        "\nالعميل: " + c.buyer + "\nالسلعة: " + c.item +
-        "\nالمدفوع حتى الآن: " + fn(c.paidTotal) + " ج.م" +
-        "\nالمتبقي: " + fn(rem) + " ج.م" +
-        "\nالقسط الشهري: " + fn(c.monthly) + " ج.م" +
-        "\nموعد القسط القادم: " + (c.nextDue || "-");
-      openWA(c.phone, msg);
-    },
-    exportInstCSV: function () {
-      var st = getAppState();
-      var rows = [["العميل", "الموبايل", "السلعة", "الإجمالي", "المدفوع", "المتبقي", "القسط الشهري", "الاستحقاق القادم"]];
-      (st.installments || []).forEach(function (c) {
-        rows.push([c.buyer, c.phone || "", c.item, c.totalInstallment, c.paidTotal, r2((c.totalInstallment || 0) - (c.paidTotal || 0)), c.monthly, c.nextDue || ""]);
-      });
-      downloadCSV("اقساط-العملاء-" + todayISO() + ".csv", rows);
-    },
-    exportInvCSV: function () {
-      var st = getAppState();
-      var rows = [["الممول", "رأس المال", "النسبة %", "المصروف له"]];
-      (st.investors || []).forEach(function (i) { rows.push([i.name, i.capital, i.pct, i.paidOut || 0]); });
-      downloadCSV("كشف-الممولين-" + todayISO() + ".csv", rows);
-    },
-    exportMonthCSV: function (ym, cs, cp, ic, ip, ex, net) {
-      downloadCSV("تقفيل-شهر-" + ym + ".csv", [
-        ["البند", "القيمة"],
-        ["مبيعات الكاش", cs], ["ربح الكاش", cp],
-        ["محصل الأقساط", ic], ["ربح الأقساط المتحقق", ip],
-        ["المصروفات", ex], ["صافي ربح الشهر", net]
-      ]);
-    }
-  };
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", injectFab);
-  else injectFab();
-})();
-</script>
-<!-- ====== END UPGRADE PATCH ====== -->
-  <!-- ====== FIX WHATSAPP DIRECT OPEN & BACK BUTTON ====== -->
-<script>
-(function () {
-  var _origOpen = window.open;
-  window.open = function (url, target, specs) {
-    if (typeof url === "string" && url.indexOf("https://wa.me/") === 0 && /Android/i.test(navigator.userAgent)) {
-      var m = url.match(/^https:\/\/wa\.me\/(\d*)(?:\?(.*))?$/);
-      if (m) {
-        var ph = m[1] || "", qs = m[2] || "";
-        var waUrl = "whatsapp://send?" + (ph ? "phone=" + ph + (qs ? "&" + qs : "") : qs);
-        var a = document.createElement("a");
-        a.href = waUrl;
-        a.style.display = "none";
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function () { a.remove(); }, 500);
-        return null;
-      }
-    }
-    return _origOpen.apply(window, arguments);
-  };
-  try { window.history.pushState({ guard: 1 }, "", ""); } catch (e) {}
-  document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) {
-      try { window.history.pushState({ guard: 1 }, "", ""); } catch (e) {}
-    }
-  });
-})();
-</script>
-<!-- ====== END WHATSAPP FIX ====== -->
-  <!-- ====== ADD PATCH TILES TO HOME & 4-WAY ARROWS ====== -->
-<script>
-(function () {
-  var EXTRA_TILES = [
-    { ico: "⏰", title: "المتأخرات والتنبيهات", sub: "تذكير يوم 24 و 30", cls: "c-red", fn: "openOverdue" },
-    { ico: "💳", title: "أقساط عليّا", sub: "الأهلي / فاليو", cls: "c-blue", fn: "openMyDebts" },
-    { ico: "🛍️", title: "المشتريات والممولين", sub: "ربط برأس المال", cls: "c-gold", fn: "openPurchases" },
-    { ico: "💼", title: "كشف الممولين", sub: "فردي ومجمّع", cls: "c-blue", fn: "openInvestorReport" },
-    { ico: "📆", title: "تقفيل الشهر الشامل", sub: "الأقساط + كاش المكتبة", cls: "c-green", fn: "openMonthlyClosing" },
-    { ico: "🧾", title: "إيصال / كشف عميل", sub: "طباعة وواتساب", cls: "c-green", fn: "openClientReceipts" },
-    { ico: "📅", title: "جدول غير متساوي", sub: "ومقدم مؤجل", cls: "c-gold", fn: "openUnevenSched" },
-    { ico: "📥", title: "تصدير Excel / CSV", sub: "كل الكشوف", cls: "c-green", fn: "openExcelExports" }
-  ];
-
-  function enhanceUI() {
-    var fab = document.getElementById("patch-tools-btn");
-    if (fab) fab.style.display = "none";
-
-    var grid = document.querySelector(".home-grid");
-    if (!grid) return;
-
-    // 1. إضافة خانات الإضافات الـ 8 للواجهة الرئيسية بنفس التصميم الدهبي
-    if (!document.getElementById("patch-home-section")) {
-      var wrap = document.createElement("div");
-      wrap.id = "patch-home-section";
-      wrap.style.marginTop = "14px";
-      wrap.innerHTML =
-        '<div class="home-bar" style="margin-bottom:8px">' +
-          '<span class="c-muted" style="font-size:12px;font-weight:800">الإضافات المطوّرة (8)</span>' +
-        '</div>' +
-        '<div class="home-grid">' +
-          EXTRA_TILES.map(function (t) {
-            return '<div class="tile" onclick="if(window.PATCH&&PATCH.' + t.fn + ')PATCH.' + t.fn + '()">' +
-              '<div class="tile-ico">' + t.ico + '</div>' +
-              '<div class="tile-title">' + t.title + '</div>' +
-              '<div class="tile-sub ' + t.cls + '" style="font-weight:800">' + t.sub + '</div>' +
-            '</div>';
-          }).join("") +
-        '</div>';
-      grid.parentNode.appendChild(wrap);
-    }
-
-    // 2. تحويل أسهم الترتيب إلى 4 اتجاهات (يمين / شمال / فوق / تحت)
-    var arrowBoxes = grid.querySelectorAll(".tile-arrows");
-    arrowBoxes.forEach(function (box, idx) {
-      if (box.dataset.v4) return;
-      box.dataset.v4 = "1";
-      box.innerHTML =
-        '<button onclick="event.stopPropagation();A.moveTile(' + idx + ',-1)" title="يمين">➡️</button>' +
-        '<button onclick="event.stopPropagation();A.moveTile(' + idx + ',1)" title="شمال">⬅️</button>' +
-        '<button onclick="event.stopPropagation();A.moveTile(' + idx + ',-2)" title="فوق">⬆️</button>' +
-        '<button onclick="event.stopPropagation();A.moveTile(' + idx + ',2)" title="تحت">⬇️</button>';
-    });
-  }
-
-  // تعديل حركة الترتيب لتدعم القفز سطر كامل (فوق/تحت) أو خطوة (يمين/شمال)
-  var obs = new MutationObserver(enhanceUI);
-  obs.observe(document.body, { childList: true, subtree: true });
-  setTimeout(enhanceUI, 300);
-})();
-</script>
-<!-- ====== END HOME TILES & ARROWS ====== -->
-  <!-- ====== IMAGE STATEMENTS & SMS REMINDERS ====== -->
-<script>
-(function () {
-  if (!window.PATCH) return;
-
-  function getSt() {
-    try { return JSON.parse(localStorage.getItem("samir_library_v9_state") || "{}"); } catch (e) { return {}; }
-  }
-  function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
-  function fn(n) { return r2(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-  function todayISO() {
-    var d = new Date();
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
-
-  // 1. إرسال رسالة SMS مباشرة من الموبايل
-  PATCH.sendSMS = function (phone, msg) {
-    var d = String(phone || "").replace(/\D/g, "");
-    var a = document.createElement("a");
-    a.href = "sms:" + d + "?body=" + encodeURIComponent(msg);
-    a.style.display = "none";
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { a.remove(); }, 400);
-  };
-
-  // 2. توليد كشف الحساب كصورة PNG احترافية
-  function drawCard(title, rows, footerNote) {
-    var st = getSt();
-    var libName = (st.settings && st.settings.libName) ? st.settings.libName : "مكتبة أونلاين - إدارة سمير أبو حفصة";
-    var libPhone = (st.settings && st.settings.phone) ? st.settings.phone : "01019940041";
-
-    var w = 720, rowH = 54, h = 230 + rows.length * rowH + 90;
-    var c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    var ctx = c.getContext("2d");
-    ctx.direction = "rtl";
-
-    // خلفية بيضاء وإطار دهبي
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#d4a017";
-    ctx.lineWidth = 6;
-    ctx.strokeRect(12, 12, w - 24, h - 24);
-
-    // الهيدر الكحلي
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(15, 15, w - 30, 130);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#fde68a";
-    ctx.font = "bold 30px sans-serif";
-    ctx.fillText(libName, w / 2, 65);
-
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "20px sans-serif";
-    ctx.fillText("تليفون: " + libPhone + "  •  التاريخ: " + todayISO(), w / 2, 105);
-
-    // عنوان الكشف
-    ctx.fillStyle = "#1e293b";
-    ctx.font = "bold 26px sans-serif";
-    ctx.fillText(title, w / 2, 190);
-
-    // الجدول
-    var y = 225;
-    rows.forEach(function (r, idx) {
-      ctx.fillStyle = idx % 2 === 0 ? "#f8fafc" : "#ffffff";
-      ctx.fillRect(36, y - 34, w - 72, rowH);
-      ctx.strokeStyle = "#e2e8f0";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(36, y - 34, w - 72, rowH);
-
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#475569";
-      ctx.font = "bold 22px sans-serif";
-      ctx.fillText(r[0], w - 56, y);
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = r[2] || "#0f172a";
-      ctx.font = "bold 23px sans-serif";
-      ctx.fillText(String(r[1]), 56, y);
-
-      y += rowH;
-    });
-
-    // الفوتر
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#64748b";
-    ctx.font = "19px sans-serif";
-    ctx.fillText(footerNote || "شكراً لتعاملكم مع مكتبة أونلاين", w / 2, h - 38);
-
-    return c;
-  }
-
-  function showImageModal(title, canvas, fileName) {
-    var dataUrl = canvas.toDataURL("image/png");
-    var old = document.getElementById("patch-img-bg");
-    if (old) old.remove();
-    var bg = document.createElement("div");
-    bg.id = "patch-img-bg";
-    bg.style.cssText = "position:fixed;inset:0;z-index:1005;background:rgba(15,23,42,.8);display:flex;align-items:center;justify-content:center;padding:12px;";
-    bg.onclick = function (e) { if (e.target === bg) bg.remove(); };
-    bg.innerHTML =
-      '<div style="width:100%;max-width:460px;background:#fff;border-radius:16px;padding:12px;border:2px solid #d4a017;text-align:center">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-          '<strong style="color:#0f172a">' + esc(title) + '</strong>' +
-          '<button onclick="document.getElementById(\'patch-img-bg\').remove()" style="padding:4px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:800">✕</button>' +
-        '</div>' +
-        '<img src="' + dataUrl + '" style="width:100%;max-height:62vh;object-fit:contain;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:10px">' +
-        '<div style="display:flex;gap:8px">' +
-          '<button id="btn-share-img" class="btn btn-gold" style="flex:1">📤 مشاركة للواتساب</button>' +
-          '<button id="btn-save-img" class="btn btn-green" style="flex:1">💾 حفظ الصورة</button>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(bg);
-
-    document.getElementById("btn-save-img").onclick = function () {
-      var a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = fileName + ".png";
-      a.click();
-    };
-    document.getElementById("btn-share-img").onclick = function () {
-      canvas.toBlob(function (blob) {
-        var file = new File([blob], fileName + ".png", { type: "image/png" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: title }).catch(function () {});
-        } else {
-          var a = document.createElement("a");
-          a.href = dataUrl;
-          a.download = fileName + ".png";
-          a.click();
-          alert("تم حفظ الصورة على جهازك — يمكنك إرسالها الآن من الواتساب");
-        }
-      }, "image/png");
-    };
-  }
-
-  // كشف صورة للعميل
-  PATCH.clientImg = function (id) {
-    var st = getSt();
-    var c = (st.installments || []).find(function (x) { return x.id === id; });
-    if (!c) return;
-    var rem = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
-    var rows = [
-      ["اسم العميل", c.buyer || "-"],
-      ["رقم الموبايل", c.phone || "-"],
-      ["السلعة / البيان", c.item || "-"],
-      ["إجمالي العقد", fn(c.totalInstallment) + " ج.م", "#0f172a"],
-      ["إجمالي المدفوع", fn(c.paidTotal) + " ج.م", "#16a34a"],
-      ["المتبقي حالياً", fn(rem) + " ج.م", "#dc2626"],
-      ["القسط الشهري", fn(c.monthly) + " ج.م", "#2563eb"],
-      ["موعد القسط القادم", c.nextDue || "-"]
-    ];
-    var cv = drawCard("كشف حساب عميل تقسيط", rows, "يرجى الالتزام بموعد السداد الشهري • شكراً لتعاملكم");
-    showImageModal("كشف حساب: " + c.buyer, cv, "كشف-" + (c.buyer || "عميل"));
-  };
-
-  // كشف صورة للممول
-  PATCH.invImg = function (id) {
-    var st = getSt();
-    var inv = (st.investors || []).find(function (x) { return x.id === id; });
-    if (!inv) return;
-    var cap = Number(inv.capital) || 0, used = 0, share = 0, realized = 0;
-    (st.installments || []).forEach(function (c) {
-      if (c.invId === inv.id) {
-        var pct = (Number(c.invPct) || Number(inv.pct) || 33.33) / 100;
-        var tot = Number(c.totalInstallment) || 0, paid = Number(c.paidTotal) || 0, prof = Number(c.profit) || 0;
-        var ratio = tot > 0 ? Math.min(1, Math.max(0, paid / tot)) : 0;
-        var cost = Number(c.costPrice != null ? c.costPrice : (c.cost != null ? c.cost : (c.retailCash != null ? c.retailCash : 0))) || 0;
-        used = r2(used + cost);
-        share = r2(share + prof * pct);
-        realized = r2(realized + prof * ratio * pct);
-      }
-    });
-    var paidOut = Number(inv.paidOut) || 0;
-    var due = r2(Math.max(0, realized - paidOut));
-    var remCap = r2(Math.max(0, cap - used));
-    var rows = [
-      ["اسم الممول", inv.name || "-"],
-      ["رأس المال الكلي", fn(cap) + " ج.م", "#0f172a"],
-      ["رأس المال المُشغّل", fn(used) + " ج.م", "#2563eb"],
-      ["متبقي رأس المال", fn(remCap) + " ج.م", "#0f172a"],
-      ["إجمالي نصيب الأرباح", fn(share) + " ج.م", "#16a34a"],
-      ["الأرباح المحققة فعلياً", fn(realized) + " ج.م", "#16a34a"],
-      ["المصروف سابقاً", fn(paidOut) + " ج.م", "#64748b"],
-      ["المتبقي للصرف", fn(due) + " ج.م", "#b45309"]
-    ];
-    var cv = drawCard("كشف حساب ممول", rows, "كشف حساب تفصيلي معتمد من إدارة مكتبة أونلاين");
-    showImageModal("كشف ممول: " + inv.name, cv, "ممول-" + (inv.name || "حساب"));
-  };
-
-  // تحديث شاشة المتأخرات لإضافة زر SMS وكشف صورة
-  PATCH.openOverdue = function () {
-    var st = getSt(), today = todayISO();
-    var list = (st.installments || []).filter(function (c) {
-      var rem = r2((Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0));
-      return rem > 0 && c.nextDue && c.nextDue <= today;
-    });
-    var html = '<div style="font-size:12px;margin-bottom:8px;color:var(--muted)">المتأخرات الحالية: <strong>' + list.length + '</strong></div>' +
-      (list.length === 0 ? '<div class="card" style="text-align:center">✅ لا توجد أقساط متأخرة حالياً</div>' :
-      list.map(function (c) {
-        var rem = r2((Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0));
-        var smsMsg = "السلام عليكم أ/ " + (c.buyer || "") + " - تذكير من مكتبة أونلاين بقسط مستحق " + (c.nextDue || "") + " بقيمة " + fn(c.monthly) + " ج.م والمتبقي " + fn(rem) + " ج.م";
-        return '<div class="card" style="margin-bottom:8px;border:1px solid #dc2626">' +
-          '<div class="between"><strong>' + esc(c.buyer) + '</strong><span class="badge b-red">مستحق ' + esc(c.nextDue) + '</span></div>' +
-          '<div style="font-size:12px;margin:4px 0">' + esc(c.item) + ' • القسط: <strong>' + fn(c.monthly) + '</strong> • المتبقي: <strong>' + fn(rem) + '</strong></div>' +
-          '<div class="row" style="flex-wrap:wrap;gap:6px">' +
-            '<button class="btn btn-sm btn-gold" onclick="PATCH.waOverdue(\'' + esc(c.phone || "") + '\',\'' + esc(c.buyer) + '\',' + c.monthly + ',' + rem + ',\'' + esc(c.nextDue) + '\')">💬 واتساب</button>' +
-            '<button class="btn btn-sm btn-blue" onclick="PATCH.sendSMS(\'' + esc(c.phone || "") + '\',\'' + esc(smsMsg) + '\')">📩 رسالة SMS</button>' +
-            '<button class="btn btn-sm btn-green" onclick="PATCH.clientImg(\'' + esc(c.id) + '\')">🖼️ كشف صورة</button>' +
-          '</div>' +
-        '</div>';
-      }).join(""));
-    document.getElementById("patch-modal-bg") && document.getElementById("patch-modal-bg").remove();
-    PATCH.openHub();
-    document.querySelector("#patch-modal-bg strong").textContent = "⏰ المتأخرات والتنبيهات";
-    document.getElementById("patch-modal-body").innerHTML = html;
-  };
-
-  // تحديث شاشة إيصال/كشف عميل لإضافة زر كشف صورة و SMS
-  PATCH.openClientReceipts = function () {
-    var st = getSt();
-    var qEl = document.getElementById("cr-q");
-    var q = qEl ? qEl.value.toLowerCase() : "";
-    var list = (st.installments || []).filter(function (c) {
-      return !q || ((c.buyer || "") + " " + (c.phone || "")).toLowerCase().indexOf(q) !== -1;
-    });
-    var html = '<input id="cr-q" placeholder="🔍 بحث بالاسم أو الموبايل..." oninput="PATCH.openClientReceipts()" value="' + esc(q) + '" style="margin-bottom:10px">' +
-      list.map(function (c) {
-        var rem = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
-        var smsMsg = "كشف حساب مكتبة أونلاين - العميل: " + (c.buyer || "") + " | المدفوع: " + fn(c.paidTotal) + " | المتبقي: " + fn(rem) + " | القسط القادم: " + (c.nextDue || "-");
-        return '<div class="card" style="margin-bottom:8px">' +
-          '<strong>' + esc(c.buyer) + '</strong> — ' + esc(c.item) +
-          '<div style="font-size:11.5px;margin:4px 0">مدفوع: <strong class="c-green">' + fn(c.paidTotal) + '</strong> | متبقي: <strong class="c-red">' + fn(rem) + '</strong> | القسط الجاي: <strong>' + esc(c.nextDue || "-") + '</strong></div>' +
-          '<div class="row" style="flex-wrap:wrap;gap:6px">' +
-            '<button class="btn btn-sm btn-green" onclick="PATCH.clientImg(\'' + esc(c.id) + '\')">🖼️ كشف صورة</button>' +
-            '<button class="btn btn-sm btn-gold" onclick="PATCH.waReceipt(\'' + esc(c.id) + '\')">💬 واتساب</button>' +
-            '<button class="btn btn-sm btn-blue" onclick="PATCH.sendSMS(\'' + esc(c.phone || "") + '\',\'' + esc(smsMsg) + '\')">📩 SMS</button>' +
-          '</div>' +
-        '</div>';
-      }).join("");
-    if (!document.getElementById("patch-modal-bg")) PATCH.openHub();
-    document.querySelector("#patch-modal-bg strong").textContent = "🧾 إيصال / كشف لكل عميل";
-    document.getElementById("patch-modal-body").innerHTML = html || '<div style="text-align:center;color:#64748b">لا يوجد عملاء</div>';
-  };
-
-  // تحديث شاشة كشف الممولين لإضافة زر كشف صورة
-  PATCH.openInvestorReport = function () {
-    var st = getSt();
-    var cards = (st.investors || []).map(function (inv) {
-      var cap = Number(inv.capital) || 0, used = 0, realized = 0;
-      (st.installments || []).forEach(function (c) {
-        if (c.invId === inv.id) {
-          var pct = (Number(c.invPct) || Number(inv.pct) || 33.33) / 100;
-          var tot = Number(c.totalInstallment) || 0, paid = Number(c.paidTotal) || 0, prof = Number(c.profit) || 0;
-          var ratio = tot > 0 ? Math.min(1, Math.max(0, paid / tot)) : 0;
-          var cost = Number(c.costPrice != null ? c.costPrice : (c.cost != null ? c.cost : (c.retailCash != null ? c.retailCash : 0))) || 0;
-          used = r2(used + cost);
-          realized = r2(realized + prof * ratio * pct);
-        }
-      });
-      var due = r2(Math.max(0, realized - (Number(inv.paidOut) || 0)));
-      return '<div class="card" style="margin-bottom:8px;border:1px solid #2563eb">' +
-        '<strong>' + esc(inv.name) + '</strong>' +
-        '<div style="font-size:12px;margin:4px 0">رأس المال: ' + fn(cap) + ' | المشغّل: ' + fn(used) + ' | المحقق: <strong class="c-green">' + fn(realized) + '</strong> | المتبقي له: <strong class="c-gold">' + fn(due) + '</strong></div>' +
-        '<div class="row" style="gap:6px">' +
-          '<button class="btn btn-sm btn-green" onclick="PATCH.invImg(\'' + esc(inv.id) + '\')">🖼️ كشف صورة</button>' +
-          '<button class="btn btn-sm btn-gold" onclick="PATCH.waInvRep(\'' + esc(inv.name) + '\',' + cap + ',' + used + ',' + realized + ',' + due + ')">💬 واتساب</button>' +
-        '</div>' +
-      '</div>';
-    }).join("") || '<div style="color:#64748b;text-align:center">لا يوجد ممولين</div>';
-    if (!document.getElementById("patch-modal-bg")) PATCH.openHub();
-    document.querySelector("#patch-modal-bg strong").textContent = "💼 كشف الممولين";
-    document.getElementById("patch-modal-body").innerHTML =
-      '<div class="row" style="margin-bottom:10px">' +
-        '<button class="btn btn-sm btn-navy" style="flex:1" onclick="PATCH.copyAllInv()">📋 نسخ الكشف المجمّع</button>' +
-        '<button class="btn btn-sm btn-green" style="flex:1" onclick="PATCH.exportInvCSV()">📥 Excel</button>' +
-      '</div>' + cards;
-  };
-})();
-</script>
-<!-- ====== END IMAGE STATEMENTS & SMS ====== -->
 </body>
 </html>
