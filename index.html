@@ -64,7 +64,7 @@
       box-shadow: 0 8px 22px rgba(15, 23, 42, 0.18);
       margin-bottom: 12px;
     }
-    .hdr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .hdr-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
     .hdr-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .logo-box {
       width: 44px; height: 44px; flex-shrink: 0;
@@ -95,6 +95,12 @@
       font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
     }
     .hdr-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .back-btn {
+      width: 32px; height: 32px; margin-inline-end: -7px;
+      font-size: 20px; font-weight: 900; line-height: 1;
+      background: rgba(212,160,23,0.18); border-color: rgba(212,160,23,0.55); color: #fde68a;
+    }
+    .back-btn:active { transform: scale(0.93); }
     .hdr-pill-btn {
       flex: 1; height: 36px; border-radius: 11px; border: 1px solid rgba(212,160,23,0.4);
       background: rgba(255,255,255,0.08); color: #fff; font-size: 12px; font-weight: 700;
@@ -573,24 +579,33 @@
         };
       }
 
-      /* ======================== SMART BACK NAVIGATION (hash based) ======================== */
-      var NAV = { ignore: 0 };
+      /* ======================== BACK NAVIGATION (زر رجوع واحد لكل الشاشات) ======================== */
       var KNOWN_VIEWS = ["home", "installments", "cashier", "products", "employees", "debts", "investors",
         "vault", "profits", "reports", "settings", "overdue", "purchases", "myinst", "statements"];
+      var BACK = { armed: false };
 
       function hashView() {
         return String(location.hash || "").replace(/^#\/?/, "");
       }
-      function writeHash(view, replace) {
-        var h = "#/" + view;
-        if (location.hash === h) return;
-        if (replace) {
-          try { window.history.replaceState({ view: view }, "", h); } catch (e) {}
-          return;
-        }
-        NAV.ignore++;
-        try { location.hash = h; } catch (e) { NAV.ignore--; }
+      function writeHash(view) {
+        try { window.history.replaceState({ view: view }, "", "#/" + view); } catch (e) {}
       }
+
+      /* مدخل تاريخ واحد محجوز فوق الصفحة، عشان زر رجوع الموبايل يعدّي علينا الأول */
+      function armBack() {
+        if (BACK.armed) return;
+        try { window.history.pushState({ app: 1 }, "", location.href); BACK.armed = true; } catch (e) {}
+      }
+
+      /* من الشاشة الرئيسية: نقفل البرنامج */
+      function exitApp() {
+        try { if (window.Android && typeof window.Android.exit === "function") { window.Android.exit(); return; } } catch (e) {}
+        try { if (window.AndroidApp && typeof window.AndroidApp.exitApp === "function") { window.AndroidApp.exitApp(); return; } } catch (e) {}
+        try { if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) { window.ReactNativeWebView.postMessage("exit"); return; } } catch (e) {}
+        try { window.close(); } catch (e) {}
+        setTimeout(function () { try { window.history.back(); } catch (e) {} }, 40);
+      }
+
       function go(view) {
         if (S.settings.cashierMode && ["profits", "investors", "settings", "statements"].indexOf(view) !== -1) {
           toast("مقفل في وضع الكاشير — أدخل رمز الإدارة أولاً");
@@ -604,63 +619,53 @@
           U.navStack.push(view);
           U.view = view;
         }
-        writeHash(U.view, false);
+        writeHash(U.view);
+        armBack();
         render();
         window.scrollTo(0, 0);
       }
 
       function goBack() {
-        if (U.modal) { U.modal = null; renderModal(); writeHash(U.view, true); return; }
+        if (U.modal) { U.modal = null; renderModal(); armBack(); return; }
         if (U.navStack.length > 1) {
           U.navStack.pop();
           U.view = U.navStack[U.navStack.length - 1] || "home";
-          render();
-          writeHash(U.view, true);
-          window.scrollTo(0, 0);
         } else if (U.view !== "home") {
           U.view = "home";
           U.navStack = ["home"];
-          render();
-          writeHash("home", true);
-          window.scrollTo(0, 0);
         } else {
-          var now = Date.now();
-          if (now - U.backExitArmed < 2500) {
-            toast("أنت بالفعل على الشاشة الرئيسية");
-          } else {
-            U.backExitArmed = now;
-            toast("أنت على الرئيسية — اضغط رجوع مرة أخرى للخروج");
-          }
-          writeHash("home", true);
-        }
-      }
-
-      /* زر الرجوع في الموبايل: يقفل النافذة المفتوحة أو يرجع للشاشة السابقة */
-      window.addEventListener("hashchange", function () {
-        if (NAV.ignore > 0) { NAV.ignore--; return; }
-        var v = hashView();
-        if (U.modal) {
-          U.modal = null;
-          renderModal();
-          NAV.ignore++;
-          try { window.history.forward(); } catch (e) { NAV.ignore--; }
-          setTimeout(function () {
-            if (location.hash !== "#/" + U.view) { NAV.ignore = 0; writeHash(U.view, true); }
-          }, 150);
+          exitApp();
           return;
         }
-        if (v === U.view) return;
-        if (v && v !== U.view && KNOWN_VIEWS.indexOf(v) !== -1) {
-          var i = U.navStack.lastIndexOf(v);
-          if (i >= 0) {
-            U.navStack = U.navStack.slice(0, i + 1);
-            U.view = v;
-            render();
-            window.scrollTo(0, 0);
-            return;
-          }
+        writeHash(U.view);
+        armBack();
+        render();
+        window.scrollTo(0, 0);
+      }
+
+      /* زر رجوع الموبايل: يقفل النافذة المفتوحة، أو يرجع للشاشة السابقة، أو يقفل البرنامج من الرئيسية */
+      window.addEventListener("popstate", function () {
+        BACK.armed = false;
+        if (U.modal) { U.modal = null; renderModal(); writeHash(U.view); armBack(); return; }
+        if (U.navStack.length > 1) {
+          U.navStack.pop();
+          U.view = U.navStack[U.navStack.length - 1] || "home";
+          writeHash(U.view);
+          armBack();
+          render();
+          window.scrollTo(0, 0);
+          return;
         }
-        goBack();
+        if (U.view !== "home") {
+          U.view = "home";
+          U.navStack = ["home"];
+          writeHash(U.view);
+          armBack();
+          render();
+          window.scrollTo(0, 0);
+          return;
+        }
+        exitApp();
       });
 
       /* ======================== OPTIONAL NON-BLOCKING FIREBASE ======================== */
@@ -849,12 +854,19 @@
       }
 
       /* ======================== HEADER & BOTTOM NAV ======================== */
+      function backBtnHtml() {
+        return '<button class="icon-btn back-btn" onclick="A.goBack()" title="رجوع" aria-label="رجوع">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' +
+        '</button>';
+      }
+
       function vHeader() {
         var al = getAlerts();
         var cloudClass = U.cloudOnline ? "cloud-pill online" : "cloud-pill";
         var cloudTxt = U.cloudOnline ? "🟢 متصل بالسحابة" : "🟡 أوفلاين • اضغط للربط";
         return '<div class="hdr">' +
           '<div class="hdr-top">' +
+            (U.view !== "home" ? backBtnHtml() : '') +
             '<div class="hdr-brand">' +
               '<div class="logo-box">س</div>' +
               '<div style="min-width:0">' +
@@ -3849,6 +3861,7 @@
             window.history.replaceState({ view: U.view }, "", "#/" + U.view);
           } catch (e) {}
           render();
+          armBack();
                     if (navigator.onLine !== false) initFirebaseLazy();
           if (U.view === "employees" && U.empTab === "att") A.attPrev();
         } catch (err) {
