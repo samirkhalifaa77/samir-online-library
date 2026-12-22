@@ -47,7 +47,7 @@ footer{text-align:center;color:#7b8b84;font-size:12.5px;margin-top:34px}
 fetch('version.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
   var el = document.getElementById('ver'); if (el && d.versionName) el.textContent = d.versionName;
   var s = document.getElementById('size');
-  if (s && d.size) s.textContent = (d.size/1048576).toFixed(2) + ' ميجا';
+  if (s && d.size) s.textContent = d.size < 1048576 ? Math.round(d.size/1024) + ' كيلوبايت' : (d.size/1048576).toFixed(2) + ' ميجا';
 }).catch(function(){});
 </script>
 </body></html>
