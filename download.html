@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
+<title>إدارة الأقساط وكاشير المكتبة — تحميل التطبيق</title>
+<meta name="description" content="برنامج إدارة الأقساط وكاشير المكتبة: عقود الأقساط، الممولين، الخزنة، المشتريات والتقارير — تطبيق أندرويد.">
+<style>
+:root{--navy:#0f172a;--gold:#d4a017;--bg:#f6f7fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#0f172a;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.9}
+.wrap{max-width:640px;margin:0 auto;padding:28px 18px 56px}
+.hero{text-align:center}
+.icon{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 24px rgba(15,23,42,.25);object-fit:cover}
+h1{font-size:27px;margin:14px 0 6px}
+p.lead{margin:0 auto;max-width:520px;color:#41544d;font-size:16px}
+.btn{display:block;margin:26px auto 8px;max-width:420px;text-align:center;background:var(--navy);color:#fff;text-decoration:none;font-weight:800;font-size:20px;padding:16px 22px;border-radius:16px;box-shadow:0 10px 26px rgba(15,23,42,.3)}
+.btn small{display:block;font-weight:400;font-size:12.5px;opacity:.85;margin-top:4px}
+h2{font-size:19px;margin:30px 0 10px;color:var(--navy)}
+ol{padding-inline-start:22px;margin:0}
+ol li{margin-bottom:10px;font-size:15.5px}
+.note{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 16px;font-size:14px;color:#4b5c55;margin-top:18px}
+.note b{color:var(--navy)}
+footer{text-align:center;color:#7b8b84;font-size:12.5px;margin-top:34px}
+</style></head><body>
+<div class="wrap">
+  <div class="hero">
+    <img class="icon" src="icon.png" alt="إدارة الأقساط وكاشير المكتبة">
+    <h1>إدارة الأقساط وكاشير المكتبة</h1>
+    <p class="lead">عقود الأقساط، الممولين، الخزنة، المشتريات، تقفيل الشهر والتقارير — في تطبيق واحد على الموبايل.</p>
+    <a class="btn" href="https://github.com/samirkhalifaa77/samir-online-library/releases/latest/download/maktaba-online.apk">⬇️ حمّل التطبيق<small>أندرويد · النسخة <span id="ver">1.9</span> · <span id="size">—</span></small></a>
+  </div>
+  <h2>خطوات التركيب</h2>
+  <ol>
+    <li>اضغط زرار التحميل فوق واستنى الملف ينزل (أقل من واحد ميجا).</li>
+    <li>افتح الملف من شريط التنزيلات.</li>
+    <li>لو ظهرت رسالة «التثبيت محجوب»: اضغط «الإعدادات» واسمح للمتصفح بـ«تثبيت تطبيقات غير معروفة»، وبعدها ارجع واضغط «تثبيت».</li>
+    <li>افتح التطبيق. بياناتك القديمة بتفضل زي ما هي لو التطبيق متثبت عندك من قبل.</li>
+  </ol>
+  <div class="note">
+    <b>التحديث من جوه التطبيق:</b> افتح التطبيق ← الإعدادات ← «تحقق من وجود تحديث». لو فيه نسخة أحدث هتلاقي زرار تنزيل.
+    <br>
+    <b>بياناتك:</b> محفوظة على جهازك، وبتتزامن مع Firebase لما تدخل بحسابك. وفي تصدير/استيراد JSON من الإعدادات.
+  </div>
+  <footer>إدارة الأقساط وكاشير المكتبة — سمير أبو حفصة</footer>
+</div>
+<script>
+fetch('version.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+  var el = document.getElementById('ver'); if (el && d.versionName) el.textContent = d.versionName;
+  var s = document.getElementById('size');
+  if (s && d.size) s.textContent = (d.size/1048576).toFixed(2) + ' ميجا';
+}).catch(function(){});
+</script>
+</body></html>
