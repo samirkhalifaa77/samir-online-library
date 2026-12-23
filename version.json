@@ -1,1 +1,8 @@
-{"versionCode": 40, "versionName": "3.19", "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/latest/download/maktaba-online.apk", "size": 546182, "sha256": "535cb8f6171f8c16ea37fb3caaf24db1a4871a598d5ad15e4333f5bb66d2b21d", "date": "2026-12-23"}
+{
+  "versionCode": 40,
+  "versionName": "3.19",
+  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v3.19/maktaba-online.apk",
+  "size": 546182,
+  "sha256": "535cb8f6171f8c16ea37fb3caaf24db1a4871a598d5ad15e4333f5bb66d2b21d",
+  "date": "2026-12-23"
+}
