@@ -697,7 +697,7 @@
 
       /* ======================== BACK NAVIGATION (زر رجوع واحد لكل الشاشات) ======================== */
       var KNOWN_VIEWS = ["home", "installments", "cashier", "products", "employees", "debts", "investors",
-        "vault", "profits", "reports", "settings", "overdue", "purchases", "myinst", "statements", "assistant"];
+        "vault", "profits", "reports", "settings", "overdue", "purchases", "suppliers", "myinst", "statements", "assistant"];
       var BACK = { armed: false };
 
       function hashView() {
@@ -1496,7 +1496,10 @@
       function instCard(c) {
         var today = todayISO();
         var rem = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
-          var isOver = rem > 0 && c.nextDue && c.nextDue <= today;
+          /* v3.23: الحالة والاستحقاق الجاي من حساب العقد نفسه مش من تاريخ مخزّن */
+          var _wc = ncWalk(c, today);
+          var _nextDue = _wc.nextDue || "";
+          var isOver = rem > 0 && _wc.overdueAmount > 0;
           var statusBadge = rem <= 0 ? '<span class="badge b-green">✅ خالص</span>' : (isOver ? '<span class="badge b-red">⏰ مستحق</span>' : '<span class="badge b-blue">نشط</span>');
           return '<div class="card gold-box">' +
             '<div class="between" style="margin-bottom:6px">' +
@@ -1526,7 +1529,7 @@
             })() +
             '<div class="between" style="font-size:11.5px;margin-bottom:8px">' +
               '<span>القسط الشهري: <strong class="c-gold">' + fn(c.monthly) + ' ج.م</strong></span>' +
-              '<span>الاستحقاق القادم: <strong>' + esc(c.nextDue || "-") + '</strong></span>' +
+              '<span>الاستحقاق القادم: <strong>' + esc(_nextDue || "-") + '</strong></span>' +
             '</div>' +
             '<div class="row">' +
               (rem > 0 ? '<button class="btn btn-sm btn-green" style="flex:1" onclick="A.openPayInst(\'' + c.id + '\')">💵 تحصيل قسط</button>' : '') +
@@ -1547,14 +1550,16 @@
           var t = Number(c.totalInstallment) || 0, p = Number(c.paidTotal) || 0;
           var r = r2(Math.max(0, t - p));
           tot += t; paid += p; rem += r; monthly += Number(c.monthly) || 0;
-          if (r > 0 && c.nextDue && (!nextDue || c.nextDue < nextDue)) nextDue = c.nextDue;
-          if (r > 0 && c.nextDue && c.nextDue <= today) isOver = true;
+          var _wg = ncWalk(c, today);
+          if (r > 0 && _wg.nextDue && (!nextDue || _wg.nextDue < nextDue)) nextDue = _wg.nextDue;
+          if (r > 0 && _wg.overdueAmount > 0) isOver = true;
         });
         tot = r2(tot); paid = r2(paid); rem = r2(rem); monthly = r2(monthly);
         var badge = rem <= 0 ? '<span class="badge b-green">✅ خالص</span>' : (isOver ? '<span class="badge b-red">⏰ مستحق</span>' : '<span class="badge b-blue">نشط</span>');
         var itemsHtml = g.items.map(function (c) {
           var r = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
-          var over = r > 0 && c.nextDue && c.nextDue <= today;
+          var _wi = ncWalk(c, today);
+          var over = r > 0 && _wi.overdueAmount > 0;
           var bdg = r <= 0 ? '<span class="badge b-green">✅ خالص</span>' : (over ? '<span class="badge b-red">⏰ مستحق</span>' : '<span class="badge b-blue">نشط</span>');
           return '<div style="border:1px solid var(--border);border-radius:12px;padding:8px;margin-bottom:7px">' +
             '<div class="between" style="margin-bottom:4px">' +
@@ -1568,7 +1573,7 @@
             '</div>' +
             '<div class="between" style="font-size:11px;margin-bottom:6px">' +
               '<span>القسط الشهري: <strong class="c-gold">' + fn(c.monthly) + '</strong></span>' +
-              '<span>الاستحقاق: <strong>' + esc(c.nextDue || "-") + '</strong></span>' +
+              '<span>الاستحقاق: <strong>' + esc(_wi.nextDue || "-") + '</strong></span>' +
             '</div>' +
             '<div class="row">' +
               (r > 0 ? '<button class="btn btn-sm btn-green" style="flex:1" onclick="A.openPayInst(\'' + c.id + '\')">💵 تحصيل</button>' : '') +
@@ -4070,7 +4075,7 @@
           var _nd = c.nextDue;
           c.nextDue = "";
           var w1 = ncWalk(c);
-          c.nextDue = w1.nextDue || _nd;
+          c.nextDue = w1.isDone ? "" : (w1.nextDue || _nd);
           var _lid = addLedger("in", amt, acc, "تحصيل قسط: " + c.buyer, "installment");
           if (c.payments[0]) c.payments[0].ledgerId = _lid;
           U.modal = null;
@@ -4117,7 +4122,7 @@
           var _nd = c.nextDue;
           c.nextDue = "";
           var w = ncWalk(c);
-          c.nextDue = w.nextDue || _nd;
+          c.nextDue = w.isDone ? "" : (w.nextDue || _nd);
           U.modal = null;
           save("الأقساط", "إلغاء دفعة " + fn(amt) + " — " + c.buyer);
           toast("تم إلغاء الدفعة وتصحيح الخزنة");
@@ -4195,9 +4200,13 @@
           window.print();
         },
         delInst: function (id) {
+          var _ci = S.installments.find(function (x) { return x.id === id; });
+          var _cpaid = _ci ? r2(Number(_ci.paidTotal) || 0) : 0;
           U.modal = {
             title: "تأكيد الحذف",
-            body: '<p>هل تريد حذف هذا العقد نهائياً؟</p><div class="row"><button class="btn btn-red" style="flex:1" onclick="A.confirmDelInst(\'' + id + '\')">نعم، حذف</button><button class="btn btn-ghost" style="flex:1" onclick="A.closeModal()">إلغاء</button></div>'
+            body: '<p>هل تريد حذف هذا العقد نهائياً؟</p>' +
+              (_cpaid > 0 ? '<p class="c-muted" style="font-size:12px">المحصّل على العقد ' + fn(_cpaid) + ' ج.م — الفلوس دي مسجلة في الخزنة والدفتر وهتفضل زي ما هي.</p>' : '') +
+              '<div class="row"><button class="btn btn-red" style="flex:1" onclick="A.confirmDelInst(\'' + id + '\')">نعم، حذف</button><button class="btn btn-ghost" style="flex:1" onclick="A.closeModal()">إلغاء</button></div>'
           };
           renderModal();
         },
@@ -4568,7 +4577,20 @@
           U.prodEditId = null; U.modal = null;
           save("المخزون", "حفظ سلعة: " + data.name); toast("تم حفظ السلعة");
         },
+        ask: function (title, msg, okLabel, callExpr) {
+          U.modal = {
+            title: title,
+            body: '<p style="font-size:13px;line-height:1.9">' + msg + '</p>' +
+              '<div class="row"><button class="btn btn-red" style="flex:1" onclick="' + callExpr + '">' + okLabel + '</button>' +
+              '<button class="btn btn-ghost" style="flex:1" onclick="A.closeModal()">رجوع</button></div>'
+          };
+          renderModal();
+        },
         delProd: function (id) {
+          var p = S.products.find(function (x) { return x.id === id; });
+          this.ask("🗑️ حذف صنف", "حذف الصنف «" + esc(p ? p.name : "") + "» من المخزون؟", "نعم، حذف", "A.doDelProd('" + id + "')");
+        },
+        doDelProd: function (id) {
           S.products = S.products.filter(function (x) { return x.id !== id; });
           save("المخزون", "حذف سلعة"); toast("تم حذف السلعة");
         },
@@ -4617,7 +4639,11 @@
           }
           U.modal = null; save("الموظفين", "حفظ موظف: " + name); toast("تم الحفظ");
         },
-        delEmp: function (id) { S.employees = S.employees.filter(function (x) { return x.id !== id; }); save("الموظفين", "حذف موظف"); },
+        delEmp: function (id) {
+          var _e = S.employees.find(function (x) { return x.id === id; });
+          this.ask("🗑️ حذف موظف", "حذف الموظف «" + esc(_e ? _e.name : "") + "»؟ سجلات الحضور القديمة هتفضل في التقارير.", "نعم، حذف", "A.doDelEmp('" + id + "')");
+        },
+        doDelEmp: function (id) { S.employees = S.employees.filter(function (x) { return x.id !== id; }); save("الموظفين", "حذف موظف"); toast("تم حذف الموظف"); },
         attPrev: function () {
           var sel = document.getElementById("at-e");
           if (!sel) return;
@@ -4653,7 +4679,11 @@
           save("الموظفين", "حضور " + emp.name + " (" + hrs + " س)");
           toast("تم تسجيل الحضور (" + hrs + " ساعة = " + fn(net) + " ج.م)");
         },
-        delAtt: function (id) { S.attendance = S.attendance.filter(function (x) { return x.id !== id; }); save(); },
+        delAtt: function (id) {
+          var _a = S.attendance.find(function (x) { return x.id === id; });
+          this.ask("🗑️ حذف سجل حضور", "حذف سجل حضور يوم " + esc(_a ? _a.date : "") + "؟", "نعم، حذف", "A.doDelAtt('" + id + "')");
+        },
+        doDelAtt: function (id) { S.attendance = S.attendance.filter(function (x) { return x.id !== id; }); save(); toast("تم حذف السجل"); },
         payEmpDue: function (empId, amt) {
           var emp = S.employees.find(function (x) { return x.id === empId; });
           if (!emp) return;
@@ -4730,7 +4760,12 @@
           var rem = r2(Math.max(0, d.amount - d.paid));
           openWA(d.phone, "تذكير من " + S.settings.libName + "\nالمتبقي: " + fn(rem) + " ج.م (" + (d.note || "") + ")");
         },
-        delDebt: function (id) { S.debts = S.debts.filter(function (x) { return x.id !== id; }); save("الديون", "حذف دين"); },
+        delDebt: function (id) {
+          var _d = S.debts.find(function (x) { return x.id === id; });
+          var _rem = _d ? r2(Math.max(0, (Number(_d.amount) || 0) - (Number(_d.paid) || 0))) : 0;
+          this.ask("🗑️ حذف دين", "حذف دين «" + esc(_d ? _d.name : "") + "»" + (_rem > 0 ? " والمتبقي عليه " + fn(_rem) + " ج.م" : "") + "؟", "نعم، حذف", "A.doDelDebt('" + id + "')");
+        },
+        doDelDebt: function (id) { S.debts = S.debts.filter(function (x) { return x.id !== id; }); save("الديون", "حذف دين"); toast("تم حذف الدين"); },
 
         /* 6. Investors */
         openInvModal: function (id) {
@@ -4846,7 +4881,11 @@
           addLedger("out", amt, "cash", "صرف أرباح ممول: " + inv.name, "investor");
           U.modal = null; save("الممولين", "صرف " + fn(amt) + " لـ " + inv.name); toast("تم الصرف");
         },
-        delInv: function (id) { S.investors = S.investors.filter(function (x) { return x.id !== id; }); save("الممولين", "حذف ممول"); },
+        delInv: function (id) {
+          var _i = S.investors.find(function (x) { return x.id === id; });
+          this.ask("🗑️ حذف ممول", "حذف الممول «" + esc(_i ? _i.name : "") + "»؟ رأس ماله وحركاته هيتشالوا من الكشوف — العقود المسجلة عليه هتفضل زي ما هي.", "نعم، حذف", "A.doDelInv('" + id + "')");
+        },
+        doDelInv: function (id) { S.investors = S.investors.filter(function (x) { return x.id !== id; }); save("الممولين", "حذف ممول"); toast("تم حذف الممول"); },
 
         /* 7. Vault */
         openVaultTx: function (type) {
@@ -4968,13 +5007,27 @@
           var f = e.target.files[0]; if (!f) return;
           var r = new FileReader();
           r.onload = function () {
-            try {
-              S = deepMergeState(JSON.parse(r.result));
-              applyTheme(); save("الإعدادات", "استيراد نسخة احتياطية");
-              toast("تم استعادة النسخة بنجاح");
-            } catch (err) { toast("ملف النسخة غير صالح"); }
+            var st = null;
+            try { st = deepMergeState(JSON.parse(r.result)); } catch (err) { toast("ملف النسخة غير صالح"); return; }
+            U.pendingImport = st;
+            U.modal = {
+              title: "⚠️ تأكيد استيراد نسخة",
+              body: '<p style="font-size:13px;line-height:1.9">الملف فيه <strong>' + st.installments.length + '</strong> عقد قسط • <strong>' + st.ledger.length + '</strong> حركة خزنة • <strong>' + st.invoices.length + '</strong> فاتورة.</p>' +
+                '<p class="c-red" style="font-size:12.5px;font-weight:800">الاستيراد هيستبدل كل البيانات الحالية على الجهاز.</p>' +
+                '<div class="row"><button class="btn btn-green" style="flex:1" onclick="A.doImportJSON()">نعم، استورد</button>' +
+                '<button class="btn btn-ghost" style="flex:1" onclick="A.closeModal()">إلغاء</button></div>'
+            };
+            renderModal();
           };
           r.readAsText(f);
+          try { e.target.value = ""; } catch (x) {}
+        },
+        doImportJSON: function () {
+          if (!U.pendingImport) { U.modal = null; renderModal(); return; }
+          S = U.pendingImport; U.pendingImport = null;
+          U.modal = null;
+          applyTheme(); save("الإعدادات", "استيراد نسخة احتياطية");
+          toast("تم استعادة النسخة بنجاح");
         },
         confirmReset: function () {
           U.modal = {
@@ -5348,6 +5401,10 @@
           toast("تم الحفظ");
         },
         delMyInst: function (id) {
+          var _m = nMy().find(function (x) { return x.id === id; });
+          this.ask("🗑️ حذف التزام تمويل", "حذف التزام «" + esc(_m ? (_m.item || _m.name || "") : "") + "» من أقساط عليّا؟", "نعم، حذف", "A.doDelMyInst('" + id + "')");
+        },
+        doDelMyInst: function (id) {
           S.myInst = nMy().filter(function (x) { return x.id !== id; });
           save("أقساط عليّا", "حذف التزام تمويل"); toast("تم الحذف");
         },
@@ -6511,7 +6568,7 @@
 /* ===== تحديث التطبيق ===== */
 (function () {
   window.A = window.A || {};
-  var VCODE = 43, VNAME = "3.22";
+  var VCODE = 44, VNAME = "3.23";
   window.APP_VER_CODE = VCODE;
   window.APP_VER_NAME = VNAME;
   var META = "https://samirkhalifaa77.github.io/samir-online-library/version.json";
