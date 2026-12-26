@@ -1,12 +1,12 @@
 /* الباجي ستور — service worker */
-var VERSION = 'v1.16.12';
+var VERSION = 'v1.16.13';
 var CACHE = 'albagy-store-' + VERSION;
 
 var ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=1.16.13',
+  './app.js?v=1.16.13',
   './products.json',
   './manifest.json',
   './assets/icons/v2/icon-192.png',
@@ -40,7 +40,7 @@ self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(CACHE).then(function (c) {
       return Promise.all(ASSETS.map(function (url) {
-        return c.add(url).catch(function () { /* الملف اللي مش موجود ميعطلش التنزيل */ });
+        return c.add(new Request(url, { cache: 'reload' })).catch(function () { /* الملف اللي مش موجود ميعطلش التنزيل */ });
       }));
     }).then(function () { return self.skipWaiting(); })
   );
