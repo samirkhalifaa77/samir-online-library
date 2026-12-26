@@ -18,6 +18,12 @@
     try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { }
   }
 
+  /* أقل سعر كاش يسمح بالتقسيط — غيّر الرقم ده بس */
+  var MIN_INSTALL = 500;
+  var MIN_DEPOSIT_PCT = 0.20;   /* أقل مقدم 20% من سعر الكاش */
+  var MAX_DEPOSIT_PCT = 0.70;   /* أكبر مقدم 70% من سعر الكاش */
+  var ADMIN_HASH = 'c83bb3635c61c57cc9f86a20d9b5f29bc42ce4e62cf210ff036f90d22c3bbf11';
+
   var DATA = null;
   var cart = read(KEY.cart, {});
   var promo = read(KEY.promo, null);
@@ -97,6 +103,29 @@
   }
 
   function catName(id) { var c = catOf(id); return c ? c.name : 'منتجات'; }
+
+  function canInstall(p) {
+    return !!(p && p.install && p.months && Number(p.cash) >= MIN_INSTALL);
+  }
+
+  function depositLimits(p) {
+    var cash = Number(p.cash) || 0;
+    return { min: Math.round(cash * MIN_DEPOSIT_PCT), max: Math.round(cash * MAX_DEPOSIT_PCT) };
+  }
+
+  /* إجمالي التقسيط بيزيد مع عدد الشهور — وعند شهور المنتج الأصلية يساوي سعر التقسيط */
+  function instTotal(p, months) {
+    var base = Number(p.months) || 1;
+    var cash = Number(p.cash) || 0;
+    var inst = Number(p.install) || cash;
+    return Math.round(cash + (inst - cash) * (Number(months) / base));
+  }
+
+  function instMonthly(p, months, deposit) {
+    var total = instTotal(p, months);
+    var rest = Math.max(0, total - Number(deposit || 0));
+    return Math.round(rest / (Number(months) || 1));
+  }
 
   function monthlyOf(p) {
     if (!p.install || !p.months) return 0;
@@ -228,7 +257,7 @@
     else if (p.featured) badge = '<span class="badge">مميز</span>';
 
     var prices, actions;
-    if (p.install && p.months) {
+    if (canInstall(p)) {
       prices = '<div class="card-prices">' +
         '<div class="pcol"><small>كاش (ج.م)</small><b>' + nf(p.cash) + '</b></div>' +
         '<div class="pcol inst"><small>تقسيط (ج.م)</small><b>' + nf(p.install) + '</b><em>قسط ' + nf(monthlyOf(p)) + '/شهر</em></div>' +
@@ -401,7 +430,7 @@
   }
 
   /* ============ صفحة المنتج ============ */
-  function renderProduct(id) {
+  function renderProduct(id, dep, months) {
     var p = findP(id);
     if (!p || Number(p.qty) <= 0) { renderNotFound(); return; }
     var c = catOf(p.cat);
@@ -419,7 +448,7 @@
 
     var priceBlock = '<div class="price-box"><div class="row1"><span class="cash">' + nf(p.cash) + ' <span>ج.م</span></span>' +
       '<span class="tag">سعر الكاش</span></div>';
-    if (p.install && p.months) {
+    if (canInstall(p)) {
       priceBlock += '<div class="inst">سعر التقسيط <b>' + nf(p.install) + ' ج.م</b> على ' + nf(p.months) + ' شهور</div>' +
         '<div class="month">القسط الشهري من ' + nf(monthlyOf(p)) + ' ج.م</div>';
     } else {
@@ -440,22 +469,7 @@
         '</div></div>';
     }
 
-    var calcHTML = '';
-    if (p.install && p.months) {
-      var monthsOpts = [3, 6, 12].filter(function (m) { return m <= Number(p.months); });
-      if (!monthsOpts.length) monthsOpts = [Number(p.months)];
-      var defDown = Math.round(Number(p.install) * 0.1 / 10) * 10;
-      calcHTML = '<div class="calc"><h3>' + ICON.calc + ' حاسبة التقسيط</h3>' +
-        '<p class="hint">حدد المقدم وعدد الشهور، والقسط الشهري يظهر على طول.</p>' +
-        '<div class="calc-grid">' +
-        '<div class="fld"><label>المقدم (ج.م)</label><input type="number" id="calcDown" min="0" step="50" value="' + defDown + '"></div>' +
-        '<div class="fld"><label>عدد الشهور</label><select id="calcMonths">' +
-        monthsOpts.map(function (m) { return '<option value="' + m + '">' + nf(m) + ' شهور</option>'; }).join('') +
-        '</select></div></div>' +
-        '<div class="calc-out"><div><small>القسط الشهري التقريبي</small><b id="calcOut">—</b></div>' +
-        '<div style="text-align:left"><small>سعر التقسيط</small><div style="font-weight:800">' + nf(p.install) + ' ج.م</div></div></div>' +
-        '<p class="hint" style="margin-top:8px">التقسيط بيتم في المكتبة بالبطاقة والضامن — الحساب هنا للتوضيح بس.</p></div>';
-    }
+    var calcHTML = canInstall(p) ? calcBoxHTML(p, dep, months) : '';
 
     var specRows = '';
     if (p.brand) specRows += '<div><dt>الماركة</dt><dd>' + esc(p.brand) + '</dd></div>';
@@ -492,6 +506,46 @@
     setView(html);
     setNav('');
     bindProduct(p);
+  }
+
+  function calcBoxHTML(p, preDep, preMonths) {
+    var lim = depositLimits(p);
+    var opts = [3, 6, 12].filter(function (m) { return m <= Number(p.months); });
+    if (!opts.length) opts = [Number(p.months)];
+    var mSel = preMonths && opts.indexOf(Number(preMonths)) >= 0 ? Number(preMonths) : opts[opts.length - 1];
+    var dep = (preDep !== undefined && preDep !== '' && preDep !== null) ? Number(preDep) : lim.min;
+    return '<div class="calc"><h3>' + ICON.calc + ' حاسبة التقسيط</h3>' +
+      '<p class="hint">المقدم من ' + nf(lim.min) + ' إلى ' + nf(lim.max) + ' ج.م — يعني من 20% لـ 70% من سعر الكاش.</p>' +
+      '<div class="calc-grid">' +
+      '<div class="fld"><label>المقدم (ج.م)</label>' +
+      '<input type="number" id="calcDown" min="' + lim.min + '" max="' + lim.max + '" step="10" value="' + dep + '">' +
+      '<div class="err" id="calcErr">المقدم لازم يكون بين ' + nf(lim.min) + ' و' + nf(lim.max) + ' ج.م</div></div>' +
+      '<div class="fld"><label>عدد الشهور</label><select id="calcMonths">' +
+      opts.map(function (m) { return '<option value="' + m + '"' + (m === mSel ? ' selected' : '') + '>' + nf(m) + ' شهور</option>'; }).join('') +
+      '</select></div></div>' +
+      '<div class="calc-out"><div><small>القسط الشهري</small><b id="calcOut">—</b></div>' +
+      '<div style="text-align:left"><small>إجمالي التقسيط</small><div id="calcTotal" style="font-weight:800;font-size:15px">—</div></div></div>' +
+      '<p class="hint" style="margin-top:8px">إجمالي التقسيط بيزيد مع عدد الشهور. التقسيط بيتم في المكتبة بالبطاقة والضامن.</p></div>';
+  }
+
+  function bindCalc(p) {
+    var dEl = $('#calcDown', view), mEl = $('#calcMonths', view);
+    if (!dEl || !mEl) return;
+    var oEl = $('#calcOut', view), tEl = $('#calcTotal', view), eEl = $('#calcErr', view);
+    function calc() {
+      var lim = depositLimits(p);
+      var dep = Number(dEl.value);
+      var m = Number(mEl.value) || 1;
+      var bad = !(dep >= lim.min && dep <= lim.max);
+      if (eEl) eEl.style.display = bad ? 'block' : 'none';
+      if (bad) { oEl.textContent = '—'; tEl.textContent = '—'; return; }
+      var total = instTotal(p, m);
+      tEl.textContent = nf(total) + ' ج.م';
+      oEl.textContent = nf(Math.round((total - dep) / m)) + ' ج.م';
+    }
+    dEl.addEventListener('input', calc);
+    mEl.addEventListener('change', calc);
+    calc();
   }
 
   function bindProduct(p) {
@@ -531,18 +585,7 @@
       });
     });
 
-    if (p.install && p.months) {
-      var downEl = $('#calcDown', view), monthsEl = $('#calcMonths', view), outEl = $('#calcOut', view);
-      function calc() {
-        var down = Math.max(0, Math.min(Number(p.install) - 1, Number(downEl.value) || 0));
-        var m = Number(monthsEl.value) || 1;
-        var rest = Math.max(0, Number(p.install) - down);
-        outEl.textContent = egp(Math.ceil(rest / m));
-      }
-      downEl.addEventListener('input', calc);
-      monthsEl.addEventListener('change', calc);
-      calc();
-    }
+    bindCalc(p);
   }
 
   /* ============ السلة ============ */
@@ -1156,6 +1199,20 @@
   }
 
   /* ============ لوحة الإدارة ============ */
+  function sha256(str) {
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+          return ('0' + b.toString(16)).slice(-2);
+        }).join('');
+      });
+    }
+    /* بديل لو المتصفح مش بيدعم التشفير (لينك غير آمن) */
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return Promise.resolve('fnv-' + h.toString(16));
+  }
+
   function adminOK() {
     try { return sessionStorage.getItem(KEY.admin) === '1'; } catch (e) { return false; }
   }
@@ -1180,10 +1237,12 @@
       setNav('');
       var go = function () {
         var v = ($('#admPass', view).value || '').trim();
-        if (v === (DATA.shop.admin_password || '')) {
-          try { sessionStorage.setItem(KEY.admin, '1'); } catch (e) { }
-          renderAdmin();
-        } else { toast('كلمة السر غلط', true); }
+        sha256(v).then(function (h) {
+          if (h === ADMIN_HASH) {
+            try { sessionStorage.setItem(KEY.admin, '1'); } catch (e) { }
+            renderAdmin();
+          } else { toast('كلمة السر غلط', true); }
+        });
       };
       $('#admBtn', view).addEventListener('click', go);
       $('#admPass', view).addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
@@ -1397,7 +1456,7 @@
 
   /* ============ حاسبة التقسيط ============ */
   function renderCalc() {
-    var ps = liveProducts().filter(function (p) { return p.install && p.months; });
+    var ps = liveProducts().filter(function (p) { return canInstall(p); });
     if (!ps.length) {
       setView(emptyHTML('مفيش منتجات بتتقسيط دلوقتي', 'كل المنتجات المتاحة كاش.', '#/cats', 'اتفرج على المنتجات'));
       setNav('');
@@ -1411,19 +1470,21 @@
       ps.map(function (p) {
         return '<option value="' + p.id + '">' + esc(p.name) + ' — تقسيط ' + nf(p.install) + ' ج.م</option>';
       }).join('') + '</select></div>' +
+      '<p class="hint" id="cHint"></p>' +
       '<div class="calc-grid">' +
-      '<div class="fld"><label>المقدم (ج.م)</label><input type="number" id="cDown" min="0" step="50"></div>' +
+      '<div class="fld"><label>المقدم (ج.م)</label><input type="number" id="cDown" min="0" step="10"><div class="err" id="cErr">المقدم برة المدى المسموح</div></div>' +
       '<div class="fld"><label>عدد الشهور</label><select id="cMonths"></select></div></div>' +
       '<div class="calc-out"><div><small>القسط الشهري التقريبي</small><div class="calc-big" id="cOut">—</div></div>' +
-      '<div style="text-align:left"><small>سعر التقسيط</small><div id="cPrice" style="font-weight:800;font-size:15px">—</div></div></div>' +
-      '<p class="hint" style="margin-top:9px">التقسيط بيتم في المكتبة بالبطاقة والضامن — الحساب هنا للتوضيح بس.</p>' +
+      '<div style="text-align:left"><small>إجمالي التقسيط</small><div id="cPrice" style="font-weight:800;font-size:15px">—</div></div></div>' +
+      '<p class="hint" style="margin-top:9px">إجمالي التقسيط بيزيد مع عدد الشهور، والتقسيط بيتم في المكتبة بالبطاقة والضامن.</p>' +
       '<a class="btn btn-gold btn-block" style="margin-top:11px" id="cGo" href="#/p/' + ps[0].id + '">روح لصفحة المنتج</a>' +
       '</div></div>';
     setView(html);
     setNav('');
 
     var prodEl = $('#cProd', view), downEl = $('#cDown', view), monthsEl = $('#cMonths', view),
-      outEl = $('#cOut', view), priceEl = $('#cPrice', view), goEl = $('#cGo', view);
+      outEl = $('#cOut', view), priceEl = $('#cPrice', view), goEl = $('#cGo', view),
+      hintEl = $('#cHint', view), errEl = $('#cErr', view);
 
     function curP() {
       var p = findP(prodEl.value);
@@ -1432,21 +1493,33 @@
 
     function fillMonths() {
       var p = curP();
+      var lim = depositLimits(p);
       var opts = [3, 6, 12].filter(function (m) { return m <= Number(p.months); });
       if (!opts.length) opts = [Number(p.months)];
       monthsEl.innerHTML = opts.map(function (m) { return '<option value="' + m + '">' + nf(m) + ' شهور</option>'; }).join('');
-      downEl.value = Math.round(Number(p.install) * 0.1 / 10) * 10;
-      goEl.setAttribute('href', '#/p/' + p.id);
+      downEl.min = lim.min;
+      downEl.max = lim.max;
+      downEl.value = lim.min;
+      if (hintEl) hintEl.textContent = 'المقدم من ' + nf(lim.min) + ' إلى ' + nf(lim.max) + ' ج.م (20% لـ 70% من سعر الكاش)';
       calc();
     }
 
     function calc() {
       var p = curP();
-      var inst = Number(p.install) || 0;
-      var down = Math.max(0, Math.min(inst - 1, Number(downEl.value) || 0));
+      var lim = depositLimits(p);
+      var dep = Number(downEl.value);
       var m = Number(monthsEl.value) || 1;
-      priceEl.textContent = nf(inst) + ' ج.م';
-      outEl.textContent = egp(Math.ceil(Math.max(0, inst - down) / m));
+      var bad = !(dep >= lim.min && dep <= lim.max);
+      if (errEl) errEl.style.display = bad ? 'block' : 'none';
+      goEl.setAttribute('href', '#/p/' + p.id + '/' + (bad ? lim.min : dep) + '/' + m);
+      if (bad) {
+        outEl.textContent = '—';
+        priceEl.textContent = '—';
+        return;
+      }
+      var total = instTotal(p, m);
+      priceEl.textContent = nf(total) + ' ج.م';
+      outEl.textContent = egp(Math.round((total - dep) / m));
     }
 
     prodEl.addEventListener('change', fillMonths);
@@ -1467,7 +1540,7 @@
       case 'cats': renderCats(); break;
       case 'c': renderCategory(parts[1], parts[2] ? decodeURIComponent(parts[2]) : ''); break;
       case 's': renderSearch(decodeURIComponent(parts[1] || '')); break;
-      case 'p': renderProduct(parts[1]); break;
+      case 'p': renderProduct(parts[1], parts[2], parts[3]); break;
       case 'cart': renderCart(); break;
       case 'checkout': renderCheckout(); break;
       case 'confirm': renderConfirm(parts[1]); break;
