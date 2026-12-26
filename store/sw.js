@@ -1,5 +1,5 @@
 /* الباجي ستور — service worker */
-var VERSION = 'v1.9.0';
+var VERSION = 'v1.10.0';
 var CACHE = 'albagy-store-' + VERSION;
 
 var ASSETS = [
@@ -10,10 +10,11 @@ var ASSETS = [
   './products.json',
   './manifest.json',
   './assets/favicon.svg',
-  './assets/icon-192.png',
-  './assets/icon-512.png',
-  './assets/icon-192-maskable.png',
-  './assets/icon-512-maskable.png',
+  './assets/icons/v2/icon-192.png',
+  './assets/icons/v2/icon-512.png',
+  './assets/icons/v2/maskable-192.png',
+  './assets/icons/v2/maskable-512.png',
+  './assets/icons/v2/apple-touch-180.png',
   './assets/placeholder.svg',
   './assets/logo.png',
   './assets/hero2.jpg',
