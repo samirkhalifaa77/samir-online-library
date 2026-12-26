@@ -1,5 +1,5 @@
 /* الباجي ستور — service worker */
-var VERSION = 'v1.16.9';
+var VERSION = 'v1.16.10';
 var CACHE = 'albagy-store-' + VERSION;
 
 var ASSETS = [
