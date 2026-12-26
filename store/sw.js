@@ -1,5 +1,5 @@
 /* الباجي ستور — service worker */
-var VERSION = 'v1.11.0';
+var VERSION = 'v1.13.1';
 var CACHE = 'albagy-store-' + VERSION;
 
 var ASSETS = [
@@ -30,6 +30,10 @@ for (var i = 1; i <= 16; i++) {
 /* صور المنتجات الحقيقية */
 for (var j = 1; j <= 22; j++) {
   ASSETS.push('./assets/photos/p' + (j < 10 ? '0' + j : j) + '.jpg');
+}
+/* صور المنتجات المستعملة */
+for (var u = 1; u <= 3; u++) {
+  ASSETS.push('./assets/photos/u0' + u + '.jpg');
 }
 
 self.addEventListener('install', function (e) {
