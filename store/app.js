@@ -24,6 +24,25 @@
   var MAX_DEPOSIT_PCT = 0.70;   /* أكبر مقدم 70% من سعر الكاش */
   var ADMIN_HASH = 'c83bb3635c61c57cc9f86a20d9b5f29bc42ce4e62cf210ff036f90d22c3bbf11';
 
+  var FB = { ready: false, db: null, auth: null, error: '' };
+
+  function initFirebase() {
+    try {
+      if (typeof firebase === 'undefined' || !firebase.initializeApp) { FB.error = 'مكتبة فايربيز مش محملة'; return; }
+      if (!firebase.apps || !firebase.apps.length) {
+        firebase.initializeApp({
+          apiKey: 'AIzaSyCbkToRfjHJs9ZHloHkblWouQx81HzynPA',
+          authDomain: 'samir-online-library.firebaseapp.com',
+          projectId: 'samir-online-library',
+          appId: '1:890604158095:web:9fc8601ba53c68e1af44fa'
+        });
+      }
+      FB.db = firebase.firestore();
+      FB.auth = firebase.auth();
+      FB.ready = true;
+    } catch (e) { FB.error = e.message || 'خطأ في التهيئة'; FB.ready = false; }
+  }
+
   var DATA = null;
   var cart = read(KEY.cart, {});
   var promo = read(KEY.promo, null);
@@ -249,6 +268,12 @@
     });
   }
 
+  function thumbHTML(p, extra) {
+    var c = catOf(p.cat);
+    var ico = ICON[(c && c.icon) || 'box'] || ICON.box;
+    return '<div class="ph ' + (extra || '') + '">' + ico + '</div>';
+  }
+
   function cardHTML(p) {
     var low = isLow(p);
     var badge = '';
@@ -272,7 +297,7 @@
 
     return '<article class="card">' +
       '<a class="card-media" href="#/p/' + p.id + '">' + badge +
-      '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '"></a>' +
+      thumbHTML(p, 'ph-card') + '</a>' +
       '<div class="card-body">' +
       '<a class="card-name" href="#/p/' + p.id + '">' + esc(p.name) + '</a>' +
       '<div class="card-qty"><span class="dot' + (low ? ' low' : '') + '"></span> متاح ' + nf(p.qty) + ' قطعة</div>' +
@@ -309,14 +334,7 @@
     var cats = (DATA.categories || []);
     var html = '';
 
-    var collageIds = ['p07', 'p08', 'p14', 'p03'];
-    var collage = collageIds.map(function (id) {
-      var p = findP(id) || ps[0];
-      return p ? '<div class="hc-tile"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + '"></div>' : '';
-    }).join('');
-
     html += '<section class="hero">' +
-      '<div class="hero-collage">' + collage + '</div>' +
       '<div class="hero-text">' +
       '<span class="hero-kicker">ROYAL ELITE · الباجي ستور</span>' +
       '<h1>كل حاجة لبيتك ومكتبتك <em>من الباجي ستور</em></h1>' +
@@ -481,11 +499,7 @@
 
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / <a href="#/c/' + p.cat + '">' + esc(catName(p.cat)) + '</a> / ' + esc(p.name) + '</div>' +
       '<div class="pdp">' +
-      '<div class="gal"><div class="gal-main"><img id="galMain" src="' + esc(p.image) + '" alt="' + esc(p.name) + '"></div>' +
-      '<div class="gal-thumbs">' +
-      '<button class="gal-thumb on" data-zoom="1" title="صورة المنتج"><img src="' + esc(p.image) + '" alt="صورة المنتج"></button>' +
-      '<button class="gal-thumb" data-zoom="1.7" title="صورة مقربة"><img src="' + esc(p.image) + '" alt="صورة مقربة" style="transform:scale(1.5)"></button>' +
-      '</div></div>' +
+      '<div class="gal">' + thumbHTML(p, 'ph-lg') + '</div>' +
       '<div class="pdp-info">' +
       '<div class="pdp-head"><h1>' + esc(p.name) + '</h1><div class="pdp-meta">' + tags + '</div></div>' +
       priceBlock + optsHTML +
@@ -515,11 +529,11 @@
     var mSel = preMonths && opts.indexOf(Number(preMonths)) >= 0 ? Number(preMonths) : opts[opts.length - 1];
     var dep = (preDep !== undefined && preDep !== '' && preDep !== null) ? Number(preDep) : lim.min;
     return '<div class="calc"><h3>' + ICON.calc + ' حاسبة التقسيط</h3>' +
-      '<p class="hint">المقدم من ' + nf(lim.min) + ' إلى ' + nf(lim.max) + ' ج.م — يعني من 20% لـ 70% من سعر الكاش.</p>' +
+      '<p class="hint">المقدم من ' + nf(lim.min) + ' إلى ' + nf(lim.max) + ' جنيه — يعني من 20% لـ 70% من سعر الكاش.</p>' +
       '<div class="calc-grid">' +
       '<div class="fld"><label>المقدم (ج.م)</label>' +
       '<input type="number" id="calcDown" min="' + lim.min + '" max="' + lim.max + '" step="10" value="' + dep + '">' +
-      '<div class="err" id="calcErr">المقدم لازم يكون بين ' + nf(lim.min) + ' و' + nf(lim.max) + ' ج.م</div></div>' +
+      '<div class="err" id="calcErr">المقدم لازم يكون بين ' + nf(lim.min) + ' و' + nf(lim.max) + ' جنيه</div></div>' +
       '<div class="fld"><label>عدد الشهور</label><select id="calcMonths">' +
       opts.map(function (m) { return '<option value="' + m + '"' + (m === mSel ? ' selected' : '') + '>' + nf(m) + ' شهور</option>'; }).join('') +
       '</select></div></div>' +
@@ -593,7 +607,7 @@
     var p = it.p;
     var opts = [it.size, it.color].filter(Boolean).join(' · ');
     return '<div class="citem">' +
-      '<a class="citem-img" href="#/p/' + p.id + '"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + '"></a>' +
+      '<a class="citem-img" href="#/p/' + p.id + '">' + thumbHTML(p) + '</a>' +
       '<div class="citem-main">' +
       '<a href="#/p/' + p.id + '"><b>' + esc(p.name) + '</b></a>' +
       (opts ? '<div class="u">' + esc(opts) + '</div>' : '') +
@@ -1012,17 +1026,60 @@
       history: [{ s: 'new', at: Date.now() }]
     };
 
-    orders.unshift(order);
-    write(KEY.orders, orders);
+    var btn = $('#placeBtn', view);
+    if (btn) { btn.disabled = true; btn.textContent = 'بيتم إرسال الطلب…'; }
 
-    cart = {};
-    promo = null;
-    write(KEY.cart, cart);
-    write(KEY.promo, null);
-    co = { name: '', phone: '', gov: '', addr: '', notes: '', carrier: '', pay: 'cod', deposit: 'full', transfer: null };
-    syncBadge();
+    function finishLocally(sent) {
+      orders.unshift(order);
+      write(KEY.orders, orders);
+      cart = {};
+      promo = null;
+      write(KEY.cart, cart);
+      write(KEY.promo, null);
+      co = { name: '', phone: '', gov: '', addr: '', notes: '', carrier: '', pay: 'cod', deposit: 'full', transfer: null };
+      syncBadge();
+      location.hash = sent ? '#/confirm/' + order.no : '#/sendfail/' + order.no;
+    }
 
-    location.hash = '#/confirm/' + order.no;
+    var doc = {
+      number: order.no,
+      created_at: (FB.ready && FB.db) ? firebase.firestore.FieldValue.serverTimestamp() : new Date(),
+      name: order.name,
+      phone: order.phone,
+      address: order.addr,
+      governorate: order.gov,
+      notes: order.notes,
+      items: order.items.map(function (it) {
+        return { name: it.name, qty: it.q, price: it.cash, options: [it.size, it.color].filter(Boolean).join(' · ') };
+      }),
+      subtotal: order.sub,
+      shipping: order.fee,
+      total: order.total,
+      payment: order.payName,
+      deposit: order.deposit,
+      status: 'new'
+    };
+
+    if (FB.ready && FB.db) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        finishLocally(false);
+      }, 12000);
+      FB.db.collection('store_orders').add(doc).then(function () {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        order.sent = true;
+        finishLocally(true);
+      }).catch(function () {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        finishLocally(false);
+      });
+    } else {
+      finishLocally(false);
+    }
   }
 
   /* ============ تأكيد الطلب والإيصال ============ */
@@ -1042,7 +1099,8 @@
     var st = STATUS[o.status] || STATUS.new;
     var itemsHTML = o.items.map(function (it) {
       var opts = [it.size, it.color].filter(Boolean).join(' · ');
-      return '<div class="ritem"><img src="' + esc(it.image) + '" alt="' + esc(it.name) + '">' +
+      var pp = findP(it.id) || { cat: '' };
+      return '<div class="ritem">' + thumbHTML(pp, 'ph-sm') +
         '<div class="t">' + esc(it.name) + (opts ? '<small>' + esc(opts) + '</small>' : '') + '<small>الكمية: ' + nf(it.q) + '</small></div>' +
         '<div class="v">' + nf(it.cash * it.q) + ' ج.م</div></div>';
     }).join('');
@@ -1099,6 +1157,31 @@
       '<a class="btn btn-navy btn-sm" href="#/cats">' + ICON.cart + ' كمّل تسوق</a>' +
       '</div>' +
       '<p class="page-sub" style="margin-top:10px;text-align:center">احفظ رقم الطلب <b>' + String(o.no) + '</b> عشان تتابع بيه.</p>' +
+      '</div>';
+    setView(html);
+    setNav('orders');
+  }
+
+  function renderSendFail(no) {
+    var o = findOrder(no);
+    var html = '<div class="crumb"><a href="#/">الرئيسية</a> / إرسال الطلب</div>' +
+      '<div class="receipt" style="max-width:560px;margin:0 auto">' +
+      '<div class="receipt-head" style="background:linear-gradient(150deg,#7f1d1d,#450a0a)">' +
+      '<h2>الطلب ما اتبعتش</h2>' +
+      '<p>حصلت مشكلة في الإرسال — طلبك محفوظ على جهازك بس، وسمير لسه مش شايفه.</p>' +
+      (o ? '<div class="order-no">رقم الطلب عندك: ' + String(o.no) + '</div>' : '') +
+      '</div><div class="receipt-body">' +
+      '<div class="rblock"><h4>' + ICON.phone + ' كلّم المكتبة على طول</h4>' +
+      '<p style="font-size:13px;line-height:1.9">ابعت الطلب على واتساب <b>' + esc(DATA.shop.whatsapp) + '</b> ' +
+      'أو كلّمنا في مواعيد العمل: ' + esc(DATA.shop.hours) + '.</p></div>' +
+      '<div class="rblock"><h4>' + ICON.info + ' إيه اللي حصل؟</h4>' +
+      '<p style="font-size:12.5px;line-height:1.9">الإرسال للسيرفر ماحصلش (النت فصل أو الخدمة مش متاحة). ' +
+      'بيانات طلبك محفوظة على الجهاز ده، وتقدر تعرضها من «طلباتي».</p></div>' +
+      '</div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px;justify-content:center;flex-wrap:wrap">' +
+      (o ? '<a class="btn btn-line btn-sm" href="#/track/' + o.no + '">' + ICON.truck + ' اعرض الطلب</a>' : '') +
+      '<a class="btn btn-gold btn-sm" href="tel:' + esc(DATA.shop.whatsapp) + '">' + ICON.phone + ' اتصل بالمكتبة</a>' +
+      '<a class="btn btn-navy btn-sm" href="#/cats">' + ICON.cart + ' ارجع للمتجر</a>' +
       '</div>';
     setView(html);
     setNav('orders');
@@ -1226,31 +1309,103 @@
   var adminTab = 'orders';
   var editing = null; /* {id, isNew} */
 
+  var adminOrders = [];
+  var adminLoading = false;
+  var adminErr = '';
+
+  function renderLogin() {
+    setView('<div class="admin-login"><div class="form-card"><h3>' + ICON.shield + ' دخول الإدارة</h3>' +
+      '<p class="fc-hint">بإيميل وباسورد نفس حساب تطبيق الأقساط.</p>' +
+      '<div class="fgrid">' +
+      '<div class="fld"><label>الإيميل</label><input id="admEmail" type="email" autocomplete="username" inputmode="email"></div>' +
+      '<div class="fld"><label>الباسورد</label><input id="admPass" type="password" autocomplete="current-password">' +
+      '<div class="err" id="admErr">الإيميل أو الباسورد غلط</div></div>' +
+      '<button class="btn btn-navy btn-block" id="admBtn">دخول</button></div></div></div>');
+    setNav('');
+    var go = function () {
+      var em = $('#admEmail', view).value.trim();
+      var pw = $('#admPass', view).value;
+      var btn = $('#admBtn', view);
+      btn.disabled = true; btn.textContent = 'بيتم الدخول…';
+      $('#admErr', view).style.display = 'none';
+      FB.auth.signInWithEmailAndPassword(em, pw).catch(function () {
+        btn.disabled = false; btn.textContent = 'دخول';
+        $('#admErr', view).style.display = 'block';
+      });
+    };
+    $('#admBtn', view).addEventListener('click', go);
+    $('#admPass', view).addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  }
+
+  function loadOrders() {
+    if (adminLoading) return;
+    adminLoading = true; adminErr = '';
+    FB.db.collection('store_orders').orderBy('created_at', 'desc').limit(50).get().then(function (snap) {
+      adminOrders = [];
+      snap.forEach(function (d) {
+        var v = d.data() || {};
+        v.id = d.id;
+        adminOrders.push(v);
+      });
+      adminLoading = false;
+      if (adminTab === 'orders') renderAdmin();
+    }).catch(function (e) {
+      adminLoading = false;
+      adminErr = (e && e.code) ? e.code : 'مش قادر أقرأ الطلبات';
+      if (adminTab === 'orders') renderAdmin();
+    });
+  }
+
+  function ordersHTML() {
+    var html = '';
+    if (adminLoading) html += '<div class="panel"><p>بيتم تحميل الطلبات…</p></div>';
+    if (adminErr) {
+      html += '<div class="admin-note">مش قادر أقرأ الطلبات (' + esc(adminErr) + '). ' +
+        'لو دي أول مرة، لازم صلاحيات فايربيز (rules) تسمح للمستخدم ده بقراءة وكتابة store_orders.</div>';
+    }
+    if (!adminOrders.length && !adminLoading && !adminErr) {
+      html += emptyHTML('مفيش طلبات لسه', 'أول ما عميل يعمل طلب هيظهر هنا.', '#/', 'الرئيسية');
+      return html;
+    }
+    var newCount = adminOrders.filter(function (o) { return (o.status || 'new') === 'new'; }).length;
+    var sales = adminOrders.reduce(function (s, o) { return s + (Number(o.total) || 0); }, 0);
+    html += '<div class="ostat"><div><b>' + nf(adminOrders.length) + '</b><small>كل الطلبات</small></div>' +
+      '<div><b>' + nf(newCount) + '</b><small>طلبات جديدة</small></div>' +
+      '<div><b>' + nf(sales) + '</b><small>إجمالي المبيعات (ج.م)</small></div></div>';
+    html += adminOrders.map(function (o) {
+      var st = STATUS[o.status] || STATUS.new;
+      var items = (o.items || []).map(function (it) {
+        return esc(it.name || '') + ' × ' + nf(it.qty || it.q || 1);
+      }).join('، ');
+      var when = o.created_at && o.created_at.toDate ? fmtDate(o.created_at.toDate().getTime()) : '';
+      return '<div class="ocard"><div class="ocard-head"><b>طلب رقم ' + esc(String(o.number || '')) +
+        ' <span style="font-weight:600;color:#64748b;font-size:11px">' + esc(when) + '</span></b>' +
+        '<span class="st ' + st.cls + '">' + st.label + '</span></div>' +
+        '<div class="meta"><b>' + esc(o.name || '') + '</b> · ' + esc(o.phone || '') + '<br>' +
+        esc(o.governorate || '') + ' — ' + esc(o.address || '') + '</div>' +
+        '<div class="meta">' + items + '</div>' +
+        '<div class="meta">الإجمالي: <b>' + nf(o.total || 0) + ' ج.م</b> · ' + esc(o.payment || '') +
+        ' · ' + esc(o.deposit || '') + '</div>' +
+        (o.notes ? '<div class="meta">ملاحظات: ' + esc(o.notes) + '</div>' : '') +
+        '<select data-fost="' + esc(o.id) + '">' +
+        ['new', 'ok', 'ship', 'done'].map(function (k) {
+          return '<option value="' + k + '"' + ((o.status || 'new') === k ? ' selected' : '') + '>' + STATUS[k].label + '</option>';
+        }).join('') + '</select></div>';
+    }).join('');
+    return html;
+  }
+
   function renderAdmin(tab) {
     if (tab) adminTab = tab;
-    if (!adminOK()) {
-      setView('<div class="admin-login"><div class="form-card"><h3>' + ICON.shield + ' صفحة الإدارة</h3>' +
-        '<p class="fc-hint">الصفحة دي لصاحب المكتبة بس — اكتب كلمة السر.</p>' +
-        '<div class="fgrid"><div class="fld"><label>كلمة السر</label>' +
-        '<input type="password" id="admPass" placeholder="كلمة السر"></div>' +
-        '<button class="btn btn-navy btn-block" id="admBtn">دخول</button></div></div></div>');
+    if (!FB.ready) {
+      setView(emptyHTML('خدمة الطلبات مش متاحة', FB.error || 'مش قادر أوصل لفايربيز. اتأكد من النت.', '#/', 'الرئيسية'));
       setNav('');
-      var go = function () {
-        var v = ($('#admPass', view).value || '').trim();
-        sha256(v).then(function (h) {
-          if (h === ADMIN_HASH) {
-            try { sessionStorage.setItem(KEY.admin, '1'); } catch (e) { }
-            renderAdmin();
-          } else { toast('كلمة السر غلط', true); }
-        });
-      };
-      $('#admBtn', view).addEventListener('click', go);
-      $('#admPass', view).addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
       return;
     }
+    if (!FB.auth.currentUser) { renderLogin(); return; }
 
-    var html = '<div class="crumb"><a href="#/">الرئيسية</a> / لوحة الإدارة</div>' +
-      '<div class="admin-bar"><h1 class="page-title" style="margin:0;flex:1">لوحة الإدارة</h1>' +
+    var html = '<div class="crumb"><a href="#/">الرئيسية</a> / لوحة الطلبات</div>' +
+      '<div class="admin-bar"><h1 class="page-title" style="margin:0;flex:1">لوحة الطلبات</h1>' +
       '<button class="btn btn-line btn-sm" id="admOut">خروج</button></div>' +
       '<div class="admin-tabs">' +
       '<button class="' + (adminTab === 'orders' ? 'on' : '') + '" data-tab="orders">الطلبات</button>' +
@@ -1258,37 +1413,11 @@
       '</div>';
 
     if (adminTab === 'orders') {
-      var newCount = orders.filter(function (o) { return o.status === 'new'; }).length;
-      var sales = orders.filter(function (o) { return o.status !== 'cancel'; }).reduce(function (s, o) { return s + Number(o.total); }, 0);
-      html += '<div class="ostat"><div><b>' + nf(orders.length) + '</b><small>كل الطلبات</small></div>' +
-        '<div><b>' + nf(newCount) + '</b><small>طلبات جديدة</small></div>' +
-        '<div><b>' + nf(sales) + '</b><small>إجمالي المبيعات (ج.م)</small></div></div>';
-      html += '<div class="admin-note">الطلبات هنا محفوظة على الجهاز اللي اتعمل عليه الطلب. الربط بقاعدة بيانات حقيقية (تظهر عندك من أي موبايل) في المرحلة التانية.</div>';
-      if (!orders.length) {
-        html += emptyHTML('مفيش طلبات لسه', 'أول ما عميل يعمل طلب هيظهر هنا.', '#/', 'الرئيسية');
-      } else {
-        html += orders.map(function (o) {
-          var st = STATUS[o.status] || STATUS.new;
-          return '<div class="ocard"><div class="ocard-head"><b>طلب رقم ' + String(o.no) + ' <span style="font-weight:600;color:#64748b;font-size:11px">' + fmtDate(o.at) + '</span></b>' +
-            '<span class="st ' + st.cls + '" id="st-' + o.no + '">' + st.label + '</span></div>' +
-            '<div class="meta"><b>' + esc(o.name) + '</b> · ' + esc(o.phone) + '<br>' + esc(o.gov) + ' — ' + esc(o.addr) + '</div>' +
-            '<div class="meta">' + esc(o.items.map(function (i) { return i.name + ' × ' + i.q; }).join('، ')) + '</div>' +
-            '<div class="meta">الإجمالي: <b>' + nf(o.total) + ' ج.م</b> · ' + esc(o.payName) + ' · ' + esc(o.deposit) +
-            ' · دفع دلوقتي <b>' + nf(o.paidNow) + '</b> · الباقي <b>' + nf(o.rest) + '</b></div>' +
-            (o.transfer ? '<div class="meta"><a href="' + o.transfer + '" target="_blank" style="color:#8a6a0d;font-weight:700">صورة التحويل</a></div>' : '') +
-            '<select data-ost="' + o.no + '">' +
-            Object.keys(STATUS).map(function (k) {
-              return '<option value="' + k + '"' + (o.status === k ? ' selected' : '') + '>' + STATUS[k].label + '</option>';
-            }).join('') + '</select>' +
-            '<div style="display:flex;gap:8px;margin-top:8px"><a class="btn btn-line btn-sm" href="#/track/' + o.no + '">الإيصال</a></div>' +
-            '</div>';
-        }).join('');
-      }
+      html += ordersHTML();
     } else {
-      html += '<div class="admin-note">المنتجات اللي تضيفها أو تعدلها هنا محفوظة على الجهاز ده بس لحد ما نربط قاعدة البيانات في المرحلة التانية.</div>';
+      html += '<div class="admin-note">المنتجات اللي تضيفها أو تعدلها هنا محفوظة على الجهاز ده بس.</div>';
       html += '<div class="admin-bar"><button class="btn btn-gold btn-sm" id="newProd">' + ICON.plus + ' إضافة منتج</button></div>';
       if (editing) html += productFormHTML();
-
       var list = allProducts();
       html += '<div style="margin-top:12px">' + list.map(function (p) {
         return '<div class="ocard"><div class="ocard-head"><b>' + esc(p.name) + '</b>' +
@@ -1305,27 +1434,26 @@
 
     var out = $('#admOut', view);
     if (out) out.addEventListener('click', function () {
-      try { sessionStorage.removeItem(KEY.admin); } catch (e) { }
-      renderAdmin();
-      toast('خرجت من لوحة الإدارة');
+      FB.auth.signOut().then(function () { renderAdmin(); toast('خرجت من لوحة الطلبات'); });
     });
 
     $$('[data-tab]', view).forEach(function (b) {
       b.addEventListener('click', function () { editing = null; renderAdmin(b.getAttribute('data-tab')); });
     });
 
-    $$('[data-ost]', view).forEach(function (sel) {
+    $$('[data-fost]', view).forEach(function (sel) {
       sel.addEventListener('change', function () {
-        var no = Number(sel.getAttribute('data-ost'));
-        var o = findOrder(no);
-        if (!o) return;
-        o.status = sel.value;
-        o.history = o.history || [];
-        o.history.push({ s: sel.value, at: Date.now() });
-        write(KEY.orders, orders);
-        var badge = document.getElementById('st-' + no);
-        if (badge) { badge.className = 'st ' + STATUS[o.status].cls; badge.textContent = STATUS[o.status].label; }
-        toast('اتغيرت حالة الطلب لـ ' + STATUS[o.status].label);
+        var id = sel.getAttribute('data-fost');
+        var v = sel.value;
+        sel.disabled = true;
+        FB.db.collection('store_orders').doc(id).update({ status: v }).then(function () {
+          sel.disabled = false;
+          for (var k = 0; k < adminOrders.length; k++) { if (adminOrders[k].id === id) adminOrders[k].status = v; }
+          toast('اتغيرت الحالة لـ ' + STATUS[v].label);
+        }).catch(function () {
+          sel.disabled = false;
+          toast('مش قادر أحفظ الحالة — صلاحيات فايربيز', true);
+        });
       });
     });
 
@@ -1345,6 +1473,7 @@
     });
 
     if (editing) bindProductForm();
+    if (adminTab === 'orders' && !adminLoading && !adminErr && !adminOrders.length) loadOrders();
   }
 
   function productFormHTML() {
@@ -1500,7 +1629,7 @@
       downEl.min = lim.min;
       downEl.max = lim.max;
       downEl.value = lim.min;
-      if (hintEl) hintEl.textContent = 'المقدم من ' + nf(lim.min) + ' إلى ' + nf(lim.max) + ' ج.م (20% لـ 70% من سعر الكاش)';
+      if (hintEl) hintEl.textContent = 'المقدم من ' + nf(lim.min) + ' إلى ' + nf(lim.max) + ' جنيه (20% لـ 70% من سعر الكاش)';
       calc();
     }
 
@@ -1544,6 +1673,7 @@
       case 'cart': renderCart(); break;
       case 'checkout': renderCheckout(); break;
       case 'confirm': renderConfirm(parts[1]); break;
+      case 'sendfail': renderSendFail(parts[1]); break;
       case 'track': renderTrack(parts[1]); break;
       case 'orders': renderOrders(); break;
       case 'policy': renderPolicy(); break;
@@ -1591,6 +1721,12 @@
   }
 
   function boot() {
+    initFirebase();
+    if (FB.ready && FB.auth) {
+      FB.auth.onAuthStateChanged(function () {
+        if ((location.hash || '').indexOf('#/admin') === 0) renderAdmin();
+      });
+    }
     fetch('products.json', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
       .then(function (d) {
