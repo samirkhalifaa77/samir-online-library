@@ -381,14 +381,16 @@
     return ps.filter(function (p) { return p.cat === catId; });
   }
 
-  function renderCategory(catId, sub) {
+  function renderCategory(catId, sub, sub2) {
     var c = catOf(catId);
     var isDevices = (catId === 'devices');
     if (!c && !isDevices) { renderNotFound(); return; }
     var title = isDevices ? 'أجهزة' : c.name;
     var ps = catProducts(catId);
     var subs = isDevices ? [] : (c.subs || []);
+    var subs2 = (!isDevices && c.subs2 && sub) ? (c.subs2[sub] || []) : [];
     if (sub) ps = ps.filter(function (p) { return p.sub === sub; });
+    if (sub2) ps = ps.filter(function (p) { return p.sub2 === sub2; });
 
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / <a href="#/cats">الأقسام</a> / ' + esc(title) + '</div>' +
       '<div class="lhead"><h1 class="page-title">' + esc(title) + '</h1><span class="lcount">' + nf(ps.length) + ' منتج</span></div>' +
@@ -406,8 +408,17 @@
         }).join('') + '</div>';
     }
 
-    html += ps.length ? gridHTML(ps) : (sub
-      ? emptyHTML('لسه مفيش منتجات في «' + sub + '»', 'هتتضاف قريب إن شاء الله. بص على باقي القسم دلوقتي.', '#/c/' + catId, 'كل ' + catName(catId))
+    if (subs2.length) {
+      html += '<div class="chips chips-sub">' +
+        '<a class="chip' + (!sub2 ? ' on' : '') + '" href="#/c/' + catId + '/' + encodeURIComponent(sub) + '">كل ' + esc(sub) + '</a>' +
+        subs2.map(function (s2) {
+          return '<a class="chip' + (sub2 === s2 ? ' on' : '') + '" href="#/c/' + catId + '/' + encodeURIComponent(sub) + '/' + encodeURIComponent(s2) + '">' + esc(s2) + '</a>';
+        }).join('') + '</div>';
+    }
+
+    var leaf = sub2 || sub;
+    html += ps.length ? gridHTML(ps) : (leaf
+      ? emptyHTML('لسه مفيش منتجات في «' + leaf + '»', 'هتتضاف قريب إن شاء الله. بص على باقي القسم دلوقتي.', '#/c/' + catId, 'كل ' + catName(catId))
       : emptyHTML('مفيش منتجات في القسم ده دلوقتي', 'جرّب قسم تاني أو دوّر على اسم المنتج.', '#/cats', 'كل الأقسام'));
     setView(html);
     setNav('cats');
@@ -421,7 +432,7 @@
     var nq = norm(q);
     if (nq) {
       ps = ps.filter(function (p) {
-        var hay = norm([p.name, p.brand, p.sub, catName(p.cat), p.desc, p.sku].join(' '));
+        var hay = norm([p.name, p.brand, p.sub, p.sub2, catName(p.cat), p.desc, p.sku].join(' '));
         return hay.indexOf(nq) !== -1;
       });
     }
@@ -1661,7 +1672,7 @@
     switch (head) {
       case '': case 'home': renderHome(); break;
       case 'cats': renderCats(); break;
-      case 'c': renderCategory(parts[1], parts[2] ? decodeURIComponent(parts[2]) : ''); break;
+      case 'c': renderCategory(parts[1], parts[2] ? decodeURIComponent(parts[2]) : '', parts[3] ? decodeURIComponent(parts[3]) : ''); break;
       case 's': renderSearch(decodeURIComponent(parts[1] || '')); break;
       case 'p': renderProduct(parts[1], parts[2], parts[3]); break;
       case 'cart': renderCart(); break;
