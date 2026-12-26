@@ -1,0 +1,536 @@
+/* ============================================================
+   الباجي ستور — ثيم v1.18.0
+   ألوان المرجع نفسه: كحلي #021e45 · تركواز #03484d و #019389 · رمادي #f2f6f7
+   (بيتحمّل بعد styles.css)
+   ============================================================ */
+
+:root{
+  --navy:#03484d !important;
+  --navy2:#0a5c60 !important;
+  --navy3:#2c6a6e !important;
+  --gold:#019389 !important;
+  --gold2:#2aa79c !important;
+  --gold-soft:#e8f4f2 !important;
+  --cream:#f2f6f7 !important;
+  --cream2:#f7fafb !important;
+  --bg:#ffffff !important;
+  --card:#ffffff !important;
+  --ink:#021e45 !important;
+  --muted:#64757a !important;
+  --muted2:#8b9a9e !important;
+  --line:#e4ebed !important;
+  --line2:#eef4f5 !important;
+  --radius:18px !important;
+  --shadow:0 2px 6px rgba(3,72,77,.05) !important;
+  --shadow2:0 14px 34px rgba(3,72,77,.10) !important;
+  /* توافق مع أسماء الثيم القديمة */
+  --gold-legacy:#019389 !important;
+}
+
+html,body{background:#f2f6f7 !important;color:#021e45 !important;overflow-x:hidden !important;max-width:100% !important}
+img{max-width:100% !important}
+
+/* ---------- الهيدر ---------- */
+.topbar{
+  background:#ffffff !important;background-image:none !important;color:#021e45 !important;
+  border-bottom:1px solid #e4ebed !important;border-radius:0 !important;
+  box-shadow:0 1px 0 rgba(3,72,77,.03) !important;
+  padding:9px 0 0 !important;position:sticky !important;top:0 !important;z-index:60 !important;
+}
+.topbar-in{max-width:1120px !important;margin:0 auto !important;padding:0 14px !important;display:flex !important;align-items:center !important;gap:10px !important}
+.brand{gap:9px !important}
+.brand-mark{width:36px !important;height:36px !important;flex:0 0 36px !important;border-radius:10px !important;background:#fff !important;border:1px solid #dfe8ea !important;box-shadow:none !important}
+.brand-text b{font-size:16px !important;font-weight:800 !important;color:#03484d !important;letter-spacing:-.2px !important}
+.brand-text small,.brand-tag{font-size:10px !important;font-weight:600 !important;color:#8b9a9e !important}
+.wa-btn{width:36px !important;height:36px !important;border-radius:10px !important;background:#f7fafb !important;border:1px solid #e4ebed !important;display:grid !important;place-items:center !important}
+.wa-btn svg{width:18px !important;height:18px !important;fill:#03484d !important;stroke:none !important}
+.cart-btn{
+  width:auto !important;min-width:44px !important;height:36px !important;padding:0 9px !important;
+  border-radius:10px !important;background:#fff !important;border:1px solid #dfe8ea !important;
+  color:#03484d !important;display:flex !important;align-items:center !important;gap:5px !important;
+}
+.cart-btn svg{stroke:#03484d !important;fill:none !important;width:17px !important;height:17px !important}
+.cart-count{background:#03484d !important;color:#fff !important;border-radius:999px !important;min-width:18px !important;height:18px !important;font-size:10px !important;font-weight:800 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
+.searchbar{max-width:1120px !important;margin:8px auto 0 !important;padding:0 14px 9px !important;background:transparent !important}
+.searchbar form{
+  background:#f7fafb !important;border:1px solid #e9f0f2 !important;border-radius:11px !important;
+  padding:5px 13px !important;height:40px !important;box-shadow:none !important;display:flex !important;align-items:center !important;gap:9px !important;
+}
+.searchbar svg{stroke:#8b9a9e !important;order:1 !important;width:17px !important;height:17px !important}
+.searchbar input{order:2 !important;font-size:12.5px !important;color:#021e45 !important;height:auto !important}
+.searchbar input::placeholder{color:#8b9a9e !important;font-size:12.5px !important}
+
+/* ---------- عام ---------- */
+.view{padding:14px 14px 42px !important;background:#f2f6f7 !important}
+.sec{margin-top:26px !important}
+.sec-head h2,.hhead h2{font-size:17px !important;font-weight:900 !important;color:#03484d !important;letter-spacing:-.3px !important}
+.sec-head a,.hhead a{font-size:11px !important;font-weight:800 !important;color:#019389 !important;opacity:1 !important}
+.hcount{font-size:11px !important;color:#8b9a9e !important;font-weight:700 !important}
+.crumb{font-size:11.5px !important;color:#8b9a9e !important}
+.crumb a{color:#64757a !important;font-weight:600 !important}
+.page-title{font-size:22px !important;font-weight:900 !important;letter-spacing:-.5px !important;color:#03484d !important}
+.page-sub,.lnote{font-size:12.5px !important;color:#64757a !important;line-height:1.9 !important}
+.lhead{margin:0 0 10px !important}
+.lhead .page-title{font-size:22px !important}
+.lcount{font-size:11.5px !important;color:#8b9a9e !important;font-weight:700 !important}
+
+/* ---------- الهيرو ---------- */
+.hero2{max-width:1120px !important;margin:0 auto !important;padding:0 !important}
+.hero2-in{
+  background:#ffffff !important;border:1px solid #e4ebed !important;border-radius:24px !important;
+  box-shadow:0 14px 40px rgba(3,72,77,.07) !important;overflow:visible !important;
+  padding:20px 17px 40px !important;margin-bottom:56px !important;
+}
+.hero2-eyebrow{
+  display:inline-block !important;background:transparent !important;padding:0 !important;margin:0 0 11px !important;
+  font-size:10px !important;font-weight:800 !important;color:#019389 !important;letter-spacing:.9px !important;
+}
+.hero2-txt{text-align:right !important}
+.hero2-txt h1{
+  font-size:27px !important;line-height:1.34 !important;font-weight:900 !important;
+  letter-spacing:-1px !important;color:#03484d !important;margin:0 !important;
+}
+.hero2-txt h1 .tl{color:#019389 !important}
+.hero2-txt p{font-size:12.5px !important;color:#64757a !important;line-height:1.95 !important;margin-top:10px !important}
+.hero2-acts{display:flex !important;gap:9px !important;flex-wrap:nowrap !important;margin-top:16px !important}
+
+/* ---------- تكوين الأجهزة ---------- */
+.hero2-visual{
+  position:relative !important;aspect-ratio:16/11.4 !important;border-radius:16px !important;
+  overflow:hidden !important;background:#eef4f5 !important;margin-top:17px !important;
+}
+.hv-blob{position:absolute !important;display:block !important;border-radius:50% !important;pointer-events:none !important}
+.hv-blob-a{width:70% !important;aspect-ratio:1 !important;top:-12% !important;inset-inline-end:-14% !important;background:radial-gradient(circle,#d8ece9 0%,rgba(216,236,233,0) 70%) !important}
+.hv-blob-b{width:64% !important;aspect-ratio:1 !important;bottom:-14% !important;inset-inline-start:-14% !important;background:radial-gradient(circle,#e2eef0 0%,rgba(226,238,240,0) 70%) !important}
+.laptop{position:absolute !important;inset-inline-start:1% !important;top:9% !important;width:89% !important;z-index:2 !important}
+.lap-screen{
+  background:#03484d !important;border-radius:7px 7px 2px 2px !important;padding:4px !important;
+  box-shadow:0 12px 24px rgba(3,72,77,.22) !important;overflow:hidden !important;
+}
+.lap-screen img{display:block !important;width:100% !important;height:auto !important;border-radius:2px !important;object-fit:cover !important}
+.lap-base{height:4px !important;margin:0 -4% !important;border-radius:0 0 5px 5px !important;background:linear-gradient(#dfe8ea,#b9c8cb) !important}
+.phone{
+  position:absolute !important;inset-inline-end:1% !important;bottom:6% !important;width:25% !important;z-index:3 !important;
+  background:#03484d !important;border-radius:9px !important;padding:3px !important;
+  box-shadow:0 12px 22px rgba(3,72,77,.26) !important;
+}
+.phone img{display:block !important;width:100% !important;height:auto !important;border-radius:7px !important;object-fit:cover !important}
+.hv-prop{
+  position:absolute !important;bottom:2% !important;inset-inline-start:5% !important;width:21% !important;
+  aspect-ratio:1 !important;object-fit:cover !important;border-radius:9px !important;
+  border:0 !important;background:#fff !important;
+  box-shadow:0 14px 26px rgba(3,72,77,.18) !important;z-index:3 !important;
+  transform:rotate(-3deg) !important;
+}
+.fcard{display:none !important}
+
+/* ---------- شرائح الميزات ---------- */
+.hero2-feat{
+  grid-column:1/-1 !important;display:flex !important;gap:7px !important;
+  margin:18px -3px -70px !important;position:relative !important;z-index:5 !important;
+}
+.fchip{
+  flex:1 1 0 !important;min-width:0 !important;display:flex !important;flex-direction:column !important;
+  align-items:center !important;gap:5px !important;background:#ffffff !important;
+  border:1px solid #e4ebed !important;border-radius:13px !important;padding:9px 5px 8px !important;
+  box-shadow:0 8px 20px rgba(3,72,77,.07) !important;font-weight:700 !important;
+}
+.fchip svg{width:17px !important;height:17px !important;fill:none !important;stroke:#019389 !important;stroke-width:1.6 !important;stroke-linecap:round !important;stroke-linejoin:round !important}
+.fchip em{font-style:normal !important;font-size:9px !important;line-height:1.3 !important;font-weight:800 !important;color:#03484d !important;text-align:center !important;letter-spacing:-.1px !important}
+
+/* ---------- العنوان المركزي ---------- */
+.centerhead{max-width:520px !important;margin:28px auto 0 !important;padding:0 4px !important;text-align:center !important}
+.centerhead h2{font-size:23px !important;font-weight:900 !important;letter-spacing:-.8px !important;color:#03484d !important}
+.centerhead .chsub{display:block !important;margin-top:7px !important;font-size:13px !important;font-weight:800 !important;color:#019389 !important}
+.centerhead p{font-size:12.5px !important;color:#64757a !important;line-height:1.95 !important;margin-top:9px !important}
+.centerhead .acts{display:flex !important;gap:9px !important;justify-content:center !important;margin-top:15px !important;flex-wrap:wrap !important}
+
+/* ---------- أزرار ---------- */
+.btn{
+  border-radius:12px !important;font-weight:800 !important;font-size:12.5px !important;padding:11px 16px !important;
+  display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:7px !important;
+  border:1px solid transparent !important;box-shadow:none !important;letter-spacing:-.1px !important;
+}
+.btn-gold{background:#03484d !important;color:#ffffff !important;border-color:#03484d !important;box-shadow:0 6px 16px rgba(3,72,77,.16) !important}
+.btn-line{background:#ffffff !important;border-color:#dfe8ea !important;color:#03484d !important}
+.btn-navy{background:#03484d !important;color:#fff !important}
+.btn-sm{padding:8px 14px !important;font-size:12px !important;border-radius:10px !important}
+.btn-block{width:100% !important}
+
+/* ---------- Pills ---------- */
+.pills{
+  display:flex !important;gap:7px !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;
+  -webkit-overflow-scrolling:touch !important;scrollbar-width:none !important;
+  padding:12px 0 4px !important;max-width:1120px !important;margin:0 auto !important;justify-content:flex-start !important;
+}
+.pills::-webkit-scrollbar{display:none !important}
+.pill{
+  flex:0 0 auto !important;display:inline-flex !important;align-items:center !important;gap:6px !important;
+  background:#ffffff !important;border:1px solid #dfe8ea !important;border-radius:999px !important;
+  padding:7px 12px !important;font-size:12px !important;font-weight:800 !important;color:#03484d !important;
+  white-space:nowrap !important;cursor:pointer !important;font-family:inherit !important;line-height:1.4 !important;box-shadow:none !important;
+}
+.pill i{
+  font-style:normal !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;
+  min-width:17px !important;height:17px !important;padding:0 4px !important;border-radius:999px !important;
+  background:#eef4f5 !important;color:#0a5c60 !important;font-size:9.5px !important;font-weight:800 !important;
+}
+.pill.on{background:#03484d !important;border-color:#03484d !important;color:#fff !important}
+.pill.on i{background:rgba(255,255,255,.30) !important;color:#f6ecd8 !important}
+.chips{
+  display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;
+  -webkit-overflow-scrolling:touch !important;scrollbar-width:none !important;
+  margin:0 -14px !important;padding:2px 14px 10px !important;gap:8px !important;
+}
+.chips::-webkit-scrollbar,.chips-sub::-webkit-scrollbar{display:none !important}
+.chip{
+  flex:0 0 auto !important;white-space:nowrap !important;background:#ffffff !important;border:1px solid #dfe8ea !important;
+  border-radius:999px !important;padding:7px 13px !important;font-size:12px !important;font-weight:800 !important;color:#03484d !important;
+}
+.chip.on{background:#03484d !important;border-color:#03484d !important;color:#fff !important}
+.chips-sub .chip{font-size:11.5px !important;padding:6px 12px !important}
+
+/* ---------- الشبكة والكروت ---------- */
+.grid{
+  display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px !important;
+  max-width:1120px !important;margin:0 auto !important;padding:10px 0 0 !important;width:100% !important;box-sizing:border-box !important;
+}
+.pcard{
+  background:#ffffff !important;border:1px solid #e4ebed !important;border-radius:16px !important;
+  overflow:hidden !important;display:flex !important;flex-direction:column !important;
+  box-shadow:0 6px 18px rgba(3,72,77,.05) !important;
+}
+.pcard-media{position:relative !important;display:block !important;height:auto !important;background:#f7fafb !important;padding:0 !important;border-radius:16px 16px 0 0 !important;overflow:hidden !important}
+.pcard-media .thw{position:relative !important;inset:auto !important;display:block !important}
+.pcard-media .thw .ph{
+  position:relative !important;inset:auto !important;width:100% !important;height:auto !important;aspect-ratio:3/2 !important;
+  border-radius:0 !important;background:#f7fafb !important;display:flex !important;align-items:center !important;justify-content:center !important;overflow:hidden !important;
+}
+.pcard-media .thw .ph svg{width:28px !important;height:28px !important;opacity:.20 !important;stroke:#8b9a9e !important}
+.pcard-media .thw .thi{
+  position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;object-fit:cover !important;
+  border-radius:0 !important;background:#f7fafb !important;
+}
+.pcard-body{padding:7px 9px 9px !important;display:flex !important;flex-direction:column !important;flex:1 !important}
+.pcard-name{
+  font-size:11.5px !important;font-weight:700 !important;line-height:1.45 !important;color:#021e45 !important;
+  white-space:normal !important;overflow:hidden !important;display:-webkit-box !important;-webkit-line-clamp:2 !important;
+  -webkit-box-orient:vertical !important;min-height:33px !important;
+}
+.pcard-price{margin-top:4px !important;display:flex !important;align-items:baseline !important;gap:4px !important}
+.pcard-price b{font-size:15.5px !important;font-weight:900 !important;color:#03484d !important;letter-spacing:-.3px !important}
+.pcard-price span{font-size:9.5px !important;font-weight:700 !important;color:#8b9a9e !important}
+.pcard-stock{margin-top:1px !important;font-size:9px !important;color:#8b9a9e !important;white-space:normal !important}
+.pcard-acts{margin-top:7px !important;padding-top:0 !important;gap:6px !important;min-height:0 !important;display:flex !important}
+.pcard-buy{
+  flex:1 1 0 !important;height:30px !important;border-radius:9px !important;background:#ffffff !important;
+  color:#03484d !important;border:1px solid #d7e2e4 !important;font-size:12px !important;font-weight:800 !important;
+  display:flex !important;align-items:center !important;justify-content:center !important;
+}
+.pcard-inst-btn{
+  flex:1 1 0 !important;height:30px !important;border-radius:9px !important;background:#f7fafb !important;
+  border:1px solid #e4ebed !important;color:#64757a !important;font-size:11.5px !important;font-weight:800 !important;
+  display:flex !important;align-items:center !important;justify-content:center !important;
+}
+.cardtag{
+  position:absolute !important;top:7px !important;inset-inline-end:7px !important;z-index:2 !important;
+  background:rgba(255,255,255,.96) !important;color:#03484d !important;border-radius:999px !important;
+  font-size:8.5px !important;font-weight:800 !important;padding:3px 8px !important;
+  box-shadow:0 3px 10px rgba(3,72,77,.12) !important;max-width:78% !important;
+  overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;
+}
+.pcard-media .badge{
+  top:7px !important;inset-inline-start:7px !important;font-size:8.5px !important;padding:3px 7px !important;
+  border-radius:999px !important;box-shadow:none !important;background:#03484d !important;color:#fff !important;
+}
+.pcard-media .badge.low{background:#0a5c60 !important}
+.badge.used{background:#2c6a6e !important;color:#fff !important}
+.tag.used{background:#2c6a6e !important;color:#fff !important}
+.badge{box-shadow:none !important}
+
+/* ---------- صفحة الأقسام ---------- */
+.cat-tile{
+  background:#fff !important;border:1px solid #e4ebed !important;border-radius:16px !important;
+  box-shadow:0 6px 18px rgba(3,72,77,.05) !important;padding:13px 12px !important;gap:11px !important;
+}
+.cat-ico{background:#e8f4f2 !important;border-radius:11px !important;display:grid !important;place-items:center !important;width:40px !important;height:40px !important}
+.cat-ico svg{width:20px !important;height:20px !important;stroke:#019389 !important;stroke-width:1.7 !important}
+.cat-tile b{font-size:13px !important;font-weight:800 !important;color:#03484d !important}
+.cat-tile small{font-size:10.5px !important;color:#8b9a9e !important;font-weight:600 !important}
+.hcats{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:8px !important;padding:0 !important}
+.hcat{background:#fff !important;border:1px solid #e4ebed !important;border-radius:14px !important;padding:10px 4px 9px !important;box-shadow:none !important}
+.hcat-ph{border:1px solid #eef4f5 !important;border-radius:11px !important}
+.hcat b{font-size:10px !important;color:#03484d !important;margin-top:6px !important}
+
+/* ---------- صفحة الصنف ---------- */
+.gal{background:#fff !important;border:1px solid #e4ebed !important;border-radius:20px !important;box-shadow:0 8px 24px rgba(3,72,77,.06) !important}
+.gal-main{background:#f7fafb !important;padding:12px !important}
+.gal-main img{border-radius:12px !important}
+.gal .thw.ph-lg .ph{aspect-ratio:1/1 !important;background:#f7fafb !important}
+.gal .thw.ph-lg .thi{object-fit:contain !important;background:#fff !important;padding:12px !important;box-sizing:border-box !important}
+.pdp-head h1{font-size:21px !important;font-weight:900 !important;letter-spacing:-.5px !important;color:#03484d !important}
+.tag{background:#f7fafb !important;border:1px solid #e4ebed !important;color:#64757a !important;border-radius:999px !important;font-size:10.5px !important;font-weight:700 !important;padding:4px 10px !important}
+.tag.green{background:#e8f4f2 !important;border-color:#cfe6e3 !important;color:#0a5c60 !important}
+.tag.gold{background:#e8f4f2 !important;border-color:#cfe6e3 !important;color:#0a5c60 !important}
+.price-box{background:#fff !important;border:1px solid #e4ebed !important;border-radius:18px !important;box-shadow:0 8px 24px rgba(3,72,77,.06) !important;padding:16px !important}
+.price-box .cash{font-size:29px !important;font-weight:900 !important;letter-spacing:-.8px !important;color:#03484d !important}
+.price-box .month{color:#019389 !important;font-weight:900 !important}
+.panel{background:#fff !important;border:1px solid #e4ebed !important;border-radius:18px !important;box-shadow:0 6px 18px rgba(3,72,77,.05) !important}
+.panel h3{font-size:14px !important;font-weight:800 !important;color:#03484d !important}
+.calc{background:#fff !important;border:1px solid #e4ebed !important;border-radius:18px !important;box-shadow:0 6px 18px rgba(3,72,77,.05) !important}
+.opt{background:#fff !important;border:1px solid #e4ebed !important;border-radius:11px !important;font-weight:700 !important;color:#021e45 !important}
+.opt.on{background:#e8f4f2 !important;border-color:#019389 !important;color:#0a5c60 !important}
+.stepper{background:#f7fafb !important;border:1px solid #e4ebed !important;border-radius:11px !important}
+.stepper button{background:#fff !important;border:1px solid #e4ebed !important;border-radius:8px !important}
+
+/* ---------- الفوتر والتنقل ---------- */
+.site-footer{background:#fff !important;color:#64757a !important;border-top:1px solid #e4ebed !important;padding:26px 16px 20px !important;margin-top:30px !important}
+.site-footer h4{color:#03484d !important;font-size:13px !important;font-weight:900 !important}
+.foot-line,.foot-links li{font-size:11.5px !important;color:#64757a !important;line-height:1.9 !important}
+.foot-links a{color:#2c6a6e !important;font-weight:600 !important}
+.foot-bottom{border-top:1px solid #e4ebed !important;color:#8b9a9e !important;font-size:10.5px !important}
+.ship-title{color:#03484d !important}
+.ship-item{color:#64757a !important}
+.bottomnav{background:rgba(255,255,255,.99) !important;border-top:1px solid #e4ebed !important}
+.bottomnav a{color:#8b9a9e !important}
+.bottomnav a.on{color:#03484d !important}
+.bottomnav a.on svg{stroke:#03484d !important}
+.empty{background:#f7fafb !important;border:1px solid #e4ebed !important;border-radius:18px !important;color:#64757a !important}
+.empty b{color:#03484d !important}
+.toast{background:#03484d !important}
+
+/* ============================================================
+   شاشات كبيرة: هيرو بعمودين + شبكة 4 أعمدة
+   ============================================================ */
+@media (min-width:600px){
+  .hero2-in{
+    display:grid !important;grid-template-columns:1.02fr .98fr !important;gap:28px !important;
+    align-items:center !important;padding:26px 26px 44px !important;margin-bottom:44px !important;
+  }
+  .hero2-txt h1{font-size:36px !important;line-height:1.26 !important;letter-spacing:-1.4px !important}
+  .hero2-eyebrow{font-size:11px !important;letter-spacing:1.2px !important;margin-bottom:14px !important}
+  .hero2-txt p{font-size:13.5px !important;line-height:1.95 !important;margin-top:14px !important}
+  .hero2-acts{flex-direction:row !important;gap:10px !important;margin-top:20px !important}
+  .hero2-acts .btn{width:auto !important;flex:0 0 auto !important;font-size:13px !important;padding:13px 22px !important;border-radius:12px !important}
+  .hero2-visual{aspect-ratio:1/.86 !important;border-radius:20px !important;margin-top:0 !important}
+  .laptop{top:12% !important;width:84% !important;inset-inline-start:3% !important}
+  .phone{width:26% !important;bottom:6% !important}
+  .hv-prop{width:17% !important;bottom:4% !important;inset-inline-start:4% !important}
+  .hero2-feat{max-width:60% !important;margin:26px 6px -52px !important;margin-inline-start:auto !important;margin-inline-end:0 !important}
+  .fchip{padding:10px 6px 9px !important}
+  .fchip svg{width:19px !important;height:19px !important}
+  .fchip em{font-size:9.5px !important}
+  .fcard{
+    display:flex !important;position:absolute !important;align-items:center !important;gap:5px !important;
+    background:#ffffff !important;border:1px solid #e9f0f2 !important;border-radius:10px !important;padding:6px 9px !important;
+    font-size:9.5px !important;font-weight:800 !important;color:#03484d !important;
+    box-shadow:0 10px 22px rgba(3,72,77,.13) !important;z-index:4 !important;
+  }
+  .fcard svg{width:13px !important;height:13px !important;stroke:#019389 !important;flex:0 0 13px !important}
+  .fc-a{top:3% !important;inset-inline-start:2% !important}
+  .fc-b{bottom:30% !important;inset-inline-start:2% !important}
+  .centerhead{max-width:640px !important;margin-top:34px !important}
+  .centerhead h2{font-size:30px !important;letter-spacing:-1px !important}
+  .centerhead .chsub{font-size:14.5px !important}
+  .centerhead p{font-size:13.5px !important}
+}
+@media (min-width:900px){
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:14px !important}
+  .view{padding:20px 24px 50px !important}
+  .hero2-txt h1{font-size:46px !important;line-height:1.2 !important;letter-spacing:-2px !important}
+  .hero2-txt p{font-size:15px !important;line-height:1.9 !important;margin-top:16px !important}
+  .hero2-acts .btn{font-size:14.5px !important;padding:15px 26px !important;border-radius:13px !important}
+  .hero2-eyebrow{font-size:11.5px !important}
+  .hero2-feat{margin:10px 0 -52px !important;max-width:100% !important;gap:11px !important}
+  .fchip{padding:13px 10px 11px !important}
+  .fchip svg{width:21px !important;height:21px !important}
+  .fchip em{font-size:10.5px !important}
+  .fcard.fc-b{display:none !important}
+  .fc-a{top:5% !important;inset-inline-end:2% !important;inset-inline-start:auto !important}
+}
+
+
+/* ============================================================
+   عناصر المرجع: ناف بار + أزرار الهيدر + زر واتساب عايم
+   ============================================================ */
+.topnav{display:none !important}
+.hdr-pill{display:none !important}
+.wa-float{
+  position:fixed !important;bottom:76px !important;inset-inline-start:12px !important;z-index:56 !important;
+  display:inline-flex !important;align-items:center !important;gap:6px !important;
+  background:#25d266 !important;color:#fff !important;border-radius:999px !important;
+  padding:9px 14px !important;font-size:11.5px !important;font-weight:800 !important;
+  box-shadow:0 10px 24px rgba(3,72,77,.24) !important;text-decoration:none !important;
+}
+.wa-float svg{width:17px !important;height:17px !important;fill:#fff !important}
+.wa-float span{line-height:1 !important}
+@media (min-width:900px){
+  .topnav{display:flex !important;gap:24px !important;align-items:center !important;margin-inline-start:30px !important;margin-inline-end:auto !important}
+  .topnav a{font-size:13px !important;font-weight:700 !important;color:#021e45 !important;text-decoration:none !important;opacity:.9 !important}
+  .topnav a:hover{opacity:1 !important;color:#03484d !important}
+  .hdr-pill{
+    display:inline-flex !important;align-items:center !important;justify-content:center !important;
+    height:38px !important;padding:0 18px !important;border-radius:999px !important;
+    font-size:13px !important;font-weight:800 !important;text-decoration:none !important;white-space:nowrap !important;
+  }
+  .hdr-pill-line{background:#fff !important;border:1px solid #dfe8ea !important;color:#021e45 !important}
+  .hdr-pill-fill{background:#03484d !important;border:1px solid #03484d !important;color:#fff !important}
+  .topbar-in{gap:14px !important}
+  .wa-btn{display:none !important}
+  .wa-float{bottom:24px !important;inset-inline-start:24px !important;font-size:12.5px !important;padding:11px 16px !important}
+}
+
+/* زر واتساب العايم: دايرة صغيرة على الموبايل، بيضة بالكلام على الشاشات الكبيرة */
+.wa-float{
+  width:46px !important;height:46px !important;padding:0 !important;border-radius:50% !important;
+  justify-content:center !important;gap:0 !important;
+}
+.wa-float svg{width:24px !important;height:24px !important}
+.wa-float span{display:none !important}
+@media (min-width:900px){
+  .wa-float{width:auto !important;height:auto !important;padding:11px 16px !important;border-radius:999px !important;gap:6px !important}
+  .wa-float svg{width:17px !important;height:17px !important}
+  .wa-float span{display:inline !important}
+}
+
+/* ============================================================
+   لوحة المتجر جوه شاشة اللاب توب + فقاعات + كروت عايمة
+   ============================================================ */
+.lap-screen{padding:3px !important;background:#0b2b46 !important;aspect-ratio:1.56 !important;overflow:hidden !important}
+.dash{background:#f6fafb !important;border-radius:3px !important;overflow:hidden !important;display:flex !important;flex-direction:column !important;height:100% !important}
+.dash-top{display:flex !important;align-items:center !important;gap:5px !important;padding:4px 6px !important;background:#fff !important;border-bottom:1px solid #e6eef0 !important}
+.db-brand{display:flex !important;align-items:center !important;gap:3px !important;font-size:6.5px !important;font-weight:900 !important;color:#001840 !important}
+.db-brand i{width:7px !important;height:7px !important;border-radius:2px !important;background:#004848 !important;display:block !important}
+.db-tabs{display:flex !important;gap:3px !important;margin-inline-start:auto !important;font-size:5.5px !important;color:#8298a0 !important}
+.db-tabs b{font-weight:700 !important;padding:1px 4px !important;border-radius:4px !important}
+.db-tabs b.on{background:#e4f3f1 !important;color:#00665f !important}
+.db-av{width:8px !important;height:8px !important;border-radius:50% !important;background:linear-gradient(140deg,#009088,#004848) !important}
+.dash-main{display:flex !important;gap:4px !important;padding:4px 4px 3px !important;flex:1 !important;min-height:0 !important}
+.dcard{flex:1 !important;background:#fff !important;border:1px solid #e6eef0 !important;border-radius:5px !important;padding:4px 5px !important;display:flex !important;flex-direction:column !important;gap:2px !important;min-width:0 !important}
+.dc-h{display:flex !important;justify-content:space-between !important;align-items:center !important}
+.dc-h b{font-size:6px !important;font-weight:800 !important;color:#001840 !important}
+.dc-h em{font-size:5.4px !important;font-weight:800 !important;color:#0d8a5f !important;background:#e7f7ef !important;border-radius:4px !important;padding:1px 3px !important;font-style:normal !important}
+.dc-svg{width:100% !important;height:34px !important;display:block !important}
+.dc-bars{display:flex !important;align-items:flex-end !important;gap:2px !important;height:22px !important}
+.dc-bars i{flex:1 !important;height:var(--h) !important;background:#8fd3cd !important;border-radius:2px 2px 0 0 !important}
+.dc-bars i.n{background:#004848 !important}
+.dash-side{width:38% !important;display:flex !important;flex-direction:column !important;gap:3px !important}
+.dstat{background:#fff !important;border:1px solid #e6eef0 !important;border-radius:5px !important;padding:2px 4px !important;display:flex !important;align-items:center !important;gap:3px !important;flex:1 !important;min-width:0 !important}
+.dsi{width:9px !important;height:9px !important;border-radius:50% !important;display:flex !important;align-items:center !important;justify-content:center !important;font-size:5px !important;color:#fff !important;flex:0 0 9px !important;line-height:1 !important}
+.dsi.g{background:#12b76a !important}.dsi.t{background:#009088 !important}.dsi.n{background:#001840 !important}
+.dstat b{font-size:7px !important;color:#001840 !important;font-weight:900 !important}
+.dstat em{font-size:4.6px !important;color:#7d8f95 !important;font-style:normal !important;line-height:1.1 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+.dash-prods{display:flex !important;gap:3px !important;padding:0 4px 4px !important}
+.dprod{flex:1 !important;background:#fff !important;border:1px solid #e6eef0 !important;border-radius:4px !important;padding:2px !important;display:flex !important;align-items:center !important;gap:3px !important;min-width:0 !important}
+.dprod img{width:14px !important;height:14px !important;object-fit:cover !important;border-radius:3px !important;flex:0 0 14px !important}
+.dprod b{font-size:4.8px !important;color:#001840 !important;font-weight:700 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+.dprod em{font-size:4.4px !important;color:#009088 !important;font-style:normal !important;margin-inline-start:auto !important;white-space:nowrap !important}
+
+/* هالة لون ورا الأجهزة */
+.hv-glow{position:absolute !important;inset-inline-end:-18% !important;top:-22% !important;width:86% !important;aspect-ratio:1 !important;border-radius:50% !important;
+  background:radial-gradient(circle at 40% 40%,rgba(0,144,136,.28) 0%,rgba(0,144,136,0) 68%) !important;pointer-events:none !important}
+
+/* فقاعات مستديرة */
+.hv-bub{position:absolute !important;display:flex !important;align-items:center !important;justify-content:center !important;
+  width:11% !important;aspect-ratio:1 !important;border-radius:50% !important;z-index:4 !important;
+  box-shadow:0 6px 14px rgba(0,24,64,.22) !important;color:#fff !important}
+.hv-bub svg{width:54% !important;height:54% !important;stroke:#fff !important}
+.hv-bub.b1{background:#25d266 !important;inset-inline-end:1% !important;top:4% !important}
+.hv-bub.b2{background:#009088 !important;inset-inline-end:5% !important;top:22% !important}
+.hv-bub.b3{background:#001840 !important;inset-inline-end:1% !important;top:40% !important}
+
+/* كروت عايمة فوق التكوين */
+.fcard.fc-a{top:3% !important;inset-inline-start:1% !important;inset-inline-end:auto !important}
+.fcard.fc-b{bottom:13% !important;inset-inline-end:22% !important;inset-inline-start:auto !important;display:flex !important}
+@media (min-width:900px){
+  .fcard.fc-b{display:flex !important}
+  .hv-bub.b1{top:2% !important}
+  .hv-bub.b2{top:20% !important}
+  .hv-bub.b3{top:38% !important}
+}
+
+/* ضبط نسب اللوحة */
+.dc-svg{flex:1 !important;height:auto !important;min-height:22px !important}
+.dc-bars{height:26px !important;margin-top:auto !important;gap:1.5px !important}
+.dc-bars i{border-radius:1.5px 1.5px 0 0 !important}
+.dstat{padding:3px 5px !important}
+.dstat b{font-size:9px !important}
+.dstat em{font-size:5.2px !important}
+.dsi{width:10px !important;height:10px !important;flex:0 0 10px !important;font-size:5.4px !important}
+.hero2-visual{background:linear-gradient(140deg,#eef7f6 0%,#e3eff1 55%,#dceceb 100%) !important}
+.hv-bub{width:8.5% !important}
+.hv-bub.b1{top:3% !important}
+.hv-bub.b2{top:20% !important}
+.hv-bub.b3{top:37% !important}
+@media (min-width:900px){
+  .hv-bub.b1{top:2% !important}
+  .hv-bub.b2{top:19% !important}
+  .hv-bub.b3{top:36% !important}
+}
+
+/* ترتيب نهائي للتكوين: فقاعات على حرف اللاب توب يمين، كروت عايمة على الشمال */
+.hv-bub{width:8% !important;inset-inline-end:auto !important;inset-inline-start:-1.5% !important}
+.hv-bub.b1{top:6% !important}
+.hv-bub.b2{top:23% !important}
+.hv-bub.b3{top:40% !important}
+.fcard.fc-a{top:2% !important;inset-inline-end:2% !important;inset-inline-start:auto !important}
+.fcard.fc-b{bottom:7% !important;inset-inline-end:26% !important;inset-inline-start:auto !important}
+.dash-side{width:32% !important}
+@media (min-width:900px){
+  .hv-bub.b1{top:5% !important}
+  .hv-bub.b2{top:22% !important}
+  .hv-bub.b3{top:39% !important}
+}
+
+/* الفقاعات جوّه البانل على حرف اللاب توب + هالة أقوى */
+.hv-bub{inset-inline-start:1.5% !important;width:7.5% !important;border:2px solid #fff !important;box-shadow:0 5px 12px rgba(0,24,64,.2) !important}
+.hv-glow{background:radial-gradient(circle at 45% 45%,rgba(0,144,136,.34) 0%,rgba(0,144,136,0) 70%) !important;width:96% !important;top:-26% !important;inset-inline-end:-14% !important}
+.hero2-visual::after{content:"" !important;position:absolute !important;inset-inline-start:-12% !important;bottom:-18% !important;width:70% !important;aspect-ratio:1 !important;border-radius:50% !important;
+  background:radial-gradient(circle,rgba(0,24,64,.12) 0%,rgba(0,24,64,0) 68%) !important;pointer-events:none !important}
+
+/* الموبايل: تبسيط التكوين عشان لوحة المتجر تبان */
+@media (max-width:599px){
+  .fcard{display:none !important}
+  .hv-prop{display:none !important}
+  .laptop{top:5% !important;width:92% !important;inset-inline-start:0 !important}
+  .phone{width:20% !important;bottom:2% !important;inset-inline-end:1% !important}
+  .hv-bub.b2,.hv-bub.b3{display:none !important}
+  .hv-bub.b1{top:5% !important;inset-inline-start:1% !important;width:9% !important}
+  .dstat em{font-size:5px !important}
+}
+
+@media (max-width:599px){
+  .fcard.fc-a,.fcard.fc-b{display:none !important}
+  .hv-bub{display:none !important}
+}
+
+/* ============================================================
+   كروت الأقسام في الرئيسية (بدل شبكة المنتجات)
+   ============================================================ */
+.hcats2{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px !important}
+.hcat2{
+  display:flex !important;flex-direction:column !important;align-items:center !important;text-align:center !important;
+  background:#fff !important;border:1px solid #e4ebed !important;border-radius:18px !important;
+  padding:16px 12px 14px !important;box-shadow:0 8px 20px rgba(3,72,77,.05) !important;
+  text-decoration:none !important;gap:2px !important;
+}
+.hcat2-ico{
+  width:52px !important;height:52px !important;border-radius:16px !important;display:grid !important;place-items:center !important;
+  background:#e8f4f2 !important;margin-bottom:8px !important;
+}
+.hcat2-ico svg{width:26px !important;height:26px !important;stroke:#019389 !important;stroke-width:1.7 !important;fill:none !important;stroke-linecap:round !important;stroke-linejoin:round !important}
+.hcat2 b{font-size:14px !important;font-weight:900 !important;color:#021e45 !important}
+.hcat2 small{font-size:10.5px !important;color:#8b9a9e !important;font-weight:600 !important}
+.hcat2-go{
+  display:inline-flex !important;align-items:center !important;gap:3px !important;margin-top:8px !important;
+  font-size:10.5px !important;font-weight:800 !important;color:#03484d !important;
+  background:#f2f6f7 !important;border-radius:999px !important;padding:4px 10px !important;
+}
+.hcat2-go svg{width:11px !important;height:11px !important;stroke:#03484d !important;fill:none !important;stroke-width:2.2 !important;stroke-linecap:round !important;stroke-linejoin:round !important}
+@media (min-width:600px){
+  .hcats2{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:14px !important}
+  .hcat2{padding:22px 14px 18px !important}
+  .hcat2-ico{width:60px !important;height:60px !important}
+  .hcat2-ico svg{width:30px !important;height:30px !important}
+  .hcat2 b{font-size:15px !important}
+}
