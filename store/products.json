@@ -7,8 +7,7 @@
     "whatsapp": "01019940041",
     "printing_whatsapp": "01129002826",
     "delivery_note": "التوصيل من 5 إلى 10 أيام عمل حسب المحافظة",
-    "currency": "ج.م",
-    "admin_password": "samir2026"
+    "currency": "ج.م"
   },
   "categories": [
     {
@@ -201,7 +200,7 @@
       "install": 660,
       "months": 6,
       "heavy": false,
-      "featured": false,
+      "featured": true,
       "bestseller": false,
       "image": "assets/p05.svg",
       "sizes": [],
