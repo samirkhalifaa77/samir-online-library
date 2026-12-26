@@ -316,6 +316,10 @@
       '</a>';
   }
 
+  function soonHTML() {
+    return '<div class="empty">' + ICON.box + '<b>قريبًا إن شاء الله</b><small>الأصناف بتتضاف قريب</small></div>';
+  }
+
   function emptyHTML(title, sub, btnHref, btnText) {
     return '<div class="empty">' + ICON.box + '<b>' + esc(title) + '</b>' + esc(sub || '') +
       (btnHref ? '<div style="margin-top:12px"><a class="btn btn-navy btn-sm" href="' + btnHref + '">' + esc(btnText) + '</a></div>' : '') +
@@ -328,10 +332,10 @@
     var best = ps.filter(function (p) { return p.bestseller; });
     var homeCats = [
       { id: 'library', name: 'مكتبة', img: 'p01' },
-      { id: 'clothes', name: 'ملابس', img: 'p19' },
       { id: 'devices', name: 'أجهزة', img: 'p05' },
+      { id: 'clothes', name: 'ملابس', img: 'p19' },
       { id: 'used', name: 'مستعمل', img: 'u01' }
-    ].filter(function (c) { return catProducts(c.id).length > 0; });
+    ];
     var html = '';
 
     html += '<section class="hban"><a href="#/c/devices">' +
@@ -358,15 +362,17 @@
 
   /* ============ الأقسام ============ */
   function renderCats() {
-    var cats = (DATA.categories || []);
+    var shown = ['library', 'devices', 'clothes', 'used'];
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / الأقسام</div>' +
       '<h1 class="page-title">أقسام المتجر</h1>' +
-      '<p class="page-sub">كل أقسام المتجر في مكان واحد — والألعاب والأطفال جوه المكتبة.</p>';
-    cats.forEach(function (c) {
-      var ps = liveProducts().filter(function (p) { return p.cat === c.id; });
-      if (!ps.length) return;
+      '<p class="page-sub">أربعة أقسام: مكتبة وأدوات، أجهزة، ملابس، ومستعمل — والألعاب والأطفال جوه المكتبة.</p>';
+    shown.forEach(function (id) {
+      var c = (id === 'devices') ? { id: 'devices', name: 'أجهزة' } : catOf(id);
+      if (!c) return;
+      var ps = catProducts(id);
       html += '<section class="sec"><div class="sec-head"><h2>' + esc(c.name) + '</h2>' +
-        '<a href="#/c/' + c.id + '">' + nf(ps.length) + ' منتج</a></div>' + gridHTML(ps) + '</section>';
+        '<a href="#/c/' + id + '">' + (ps.length ? nf(ps.length) + ' منتج' : 'قريبًا إن شاء الله') + '</a></div>' +
+        (ps.length ? gridHTML(ps) : soonHTML()) + '</section>';
     });
     setView(html);
     setNav('cats');
@@ -387,13 +393,15 @@
     if (!c && !isDevices) { renderNotFound(); return; }
     var title = isDevices ? 'أجهزة' : c.name;
     var ps = catProducts(catId);
-    var subs = isDevices ? [] : (c.subs || []);
+    var subs = isDevices ? [] : (c.subs || []).filter(function (s) {
+      return ps.some(function (p) { return p.sub === s; });
+    });
     var subs2 = (!isDevices && c.subs2 && sub) ? (c.subs2[sub] || []) : [];
     if (sub) ps = ps.filter(function (p) { return p.sub === sub; });
     if (sub2) ps = ps.filter(function (p) { return p.sub2 === sub2; });
 
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / <a href="#/cats">الأقسام</a> / ' + esc(title) + '</div>' +
-      '<div class="lhead"><h1 class="page-title">' + esc(title) + '</h1><span class="lcount">' + nf(ps.length) + ' منتج</span></div>' +
+      '<div class="lhead"><h1 class="page-title">' + esc(title) + '</h1><span class="lcount">' + (ps.length ? nf(ps.length) + ' منتج' : 'قريبًا إن شاء الله') + '</span></div>' +
       (catId === 'used' ? '<p class="lnote">مستعمل — كاش فقط، والكمية قطعة واحدة.</p>' : '');
 
     if (catId === 'used' && FB.auth && FB.auth.currentUser) {
@@ -419,7 +427,7 @@
     var leaf = sub2 || sub;
     html += ps.length ? gridHTML(ps) : (leaf
       ? emptyHTML('لسه مفيش منتجات في «' + leaf + '»', 'هتتضاف قريب إن شاء الله. بص على باقي القسم دلوقتي.', '#/c/' + catId, 'كل ' + catName(catId))
-      : emptyHTML('مفيش منتجات في القسم ده دلوقتي', 'جرّب قسم تاني أو دوّر على اسم المنتج.', '#/cats', 'كل الأقسام'));
+      : soonHTML());
     setView(html);
     setNav('cats');
   }
