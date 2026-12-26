@@ -327,11 +327,11 @@
     var ps = liveProducts();
     var best = ps.filter(function (p) { return p.bestseller; });
     var homeCats = [
-      { id: 'library', name: 'مكتبة', icon: 'book' },
-      { id: 'clothes', name: 'ملابس', icon: 'shirt' },
-      { id: 'devices', name: 'أجهزة', icon: 'fridge' },
-      { id: 'toys', name: 'ألعاب', icon: 'toy' },
-      { id: 'used', name: 'مستعمل', icon: 'tag' }
+      { id: 'library', name: 'مكتبة', img: 'p01' },
+      { id: 'clothes', name: 'ملابس', img: 'p19' },
+      { id: 'devices', name: 'أجهزة', img: 'p05' },
+      { id: 'toys', name: 'ألعاب', img: 'p12' },
+      { id: 'used', name: 'مستعمل', img: 'u01' }
     ];
     var html = '';
 
@@ -344,7 +344,7 @@
     html += '<section class="sec hsec"><div class="hhead"><h2>الأقسام</h2><a href="#/cats">شوف الكل ›</a></div>' +
       '<div class="hcats">' + homeCats.map(function (c) {
         return '<a class="hcat" href="#/c/' + c.id + '">' +
-          '<span class="hcat-ico">' + (ICON[c.icon] || ICON.box) + '</span>' +
+          '<span class="hcat-ph"><img src="assets/photos/' + c.img + '.jpg" alt="' + esc(c.name) + '" loading="lazy" decoding="async"></span>' +
           '<b>' + esc(c.name) + '</b></a>';
       }).join('') + '</div></section>';
 
@@ -352,9 +352,6 @@
       html += '<section class="sec hsec"><div class="hhead"><h2>الأكثر مبيعاً</h2><a href="#/cats">شوف الكل ›</a></div>' +
         gridHTML(best.slice(0, 6)) + '</section>';
     }
-
-    html += '<section class="sec hsec"><a class="wastrip" href="https://wa.me/201019940041" target="_blank" rel="noopener">' +
-      '<span>اطلب على واتساب</span><b>01019940041</b></a></section>';
 
     setView(html);
     setNav('home');
