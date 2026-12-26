@@ -1,9 +1,9 @@
 {
-  "versionCode": 133,
-  "versionName": "4.11",
-  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.11/maktaba-online.apk",
+  "versionCode": 134,
+  "versionName": "4.12",
+  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.12/maktaba-online.apk",
   "size": 992651,
-  "sha256": "8d793bf96bcba682956d78db2377c3c1790a72c6230e184959d35d38473baf58",
+  "sha256": "f0530bc44c0135432dbdff8e420dc05d4410d5eac7236800eeea081fd26c26e3",
   "date": "2026-12-26",
-  "notes": "الخزنة بقت للأقساط والأرباح بس، والديون اتفصلت تمامًا عن حسابات المكتب."
+  "notes": "إصلاح ترحيل الخزنة اللي ماشتغلش — حركة دين كانت بترجع من المزامنة."
 }
