@@ -1,12 +1,14 @@
 /* الباجي ستور — service worker */
-var VERSION = 'v1.16.13';
+var VERSION = 'v1.18.3';
 var CACHE = 'albagy-store-' + VERSION;
 
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.16.13',
-  './app.js?v=1.16.13',
+  './styles.css?v=1.18.3',
+  './theme.css?v=1.18.3',
+  './app.js?v=1.18.3',
+  './assets/hero/phone-screen.jpg',
   './products.json',
   './manifest.json',
   './assets/icons/v2/icon-192.png',
