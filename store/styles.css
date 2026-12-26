@@ -258,7 +258,7 @@ ul { list-style: none; }
 .page-title { font-size: 19px; font-weight: 800; margin-bottom: 4px; }
 .page-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
 
-.chips { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; overflow-x: auto; padding: 2px 0 8px; }
 .chips::-webkit-scrollbar { height: 0; }
 .chip {
   flex: 0 0 auto; border: 1px solid var(--line); background: #fff; color: var(--navy2);
@@ -766,8 +766,8 @@ ul { list-style: none; }
 .hban img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hban-grad { position: absolute; inset: 0; background: linear-gradient(to left, rgba(15, 23, 42, .93) 0%, rgba(15, 23, 42, .78) 34%, rgba(15, 23, 42, .12) 70%, rgba(15, 23, 42, 0) 100%); }
 .hban-txt { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); display: flex; flex-direction: column; gap: 3px; text-align: right; }
-.hban-txt b { color: #fff; font-size: 14px; font-weight: 800; line-height: 1.2; }
-.hban-txt small { color: #e8b83a; font-size: 10.5px; font-weight: 700; }
+.hban-txt b { color: #fff; font-size: 13.5px; font-weight: 800; line-height: 1.2; }
+.hban-txt small { color: #e8b83a; font-size: 10.5px; font-weight: 700; line-height: 1.3; }
 .hsec { margin-top: 10px; }
 .hhead { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; margin-bottom: 7px; }
 .hhead h2 { font-size: 14.5px; font-weight: 800; color: #0f172a; margin: 0; }
@@ -832,5 +832,5 @@ ul { list-style: none; }
 .hcats { display: flex; gap: 7px; padding: 0 12px; }
 .hcat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0; background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none; text-decoration: none; }
 .hcat-ph { display: block; width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #edf0f5; background: #f7f9fc; }
-.hcat-ph img { display: block; width: 100%; height: 64px; object-fit: cover; }
+.hcat-ph img { display: block; width: 100%; height: 74px; object-fit: cover; }
 .hcat b { margin-top: 5px; font-size: 10.5px; font-weight: 800; color: #0f172a; white-space: nowrap; }
