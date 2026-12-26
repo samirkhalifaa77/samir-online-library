@@ -504,7 +504,7 @@ ul { list-style: none; }
 @media (min-width: 620px) {
   body { font-size: 14.5px; }
   .cats { grid-template-columns: repeat(3, 1fr); }
-  .grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grid { gap: 11px !important; padding: 0 16px; }
   .trust { grid-template-columns: repeat(4, 1fr); }
   .hero { padding: 26px 24px; }
   .hero h1 { font-size: 29px; }
@@ -521,7 +521,7 @@ ul { list-style: none; }
 }
 @media (min-width: 960px) {
   .cats { grid-template-columns: repeat(5, 1fr); }
-  .grid { grid-template-columns: repeat(4, 1fr); }
+  .grid { grid-template-columns: repeat(4, 1fr) !important; gap: 12px !important; }
   .pdp { grid-template-columns: 1.05fr .95fr; }
 }
 
@@ -740,3 +740,70 @@ ul { list-style: none; }
   .catlist a { padding: 10px 12px; }
   .catlist b { font-size: 14px; }
 }
+
+/* ============ الواجهة الجديدة (موك ٩) ============ */
+.topstrip { display: none !important; }
+.topbar { padding: 0 !important; background: #fff !important; border-bottom: 3px solid #e8b83a !important; box-shadow: none !important; position: sticky; top: 0; z-index: 60; }
+.topbar-in { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px 7px !important; background: #fff !important; }
+.brand { display: flex; align-items: center; gap: 9px; text-decoration: none; }
+.brand-mark { width: 40px !important; height: 40px !important; border-radius: 12px !important; background: #fff; object-fit: contain; }
+.brand-text { display: flex; flex-direction: column; gap: 1px; }
+.brand-elite { display: none !important; }
+.brand-text b { font-size: 18px !important; font-weight: 800 !important; color: #0f172a !important; line-height: 1.15; }
+.brand-tag { font-size: 10px !important; font-weight: 600 !important; color: #8e9aad !important; margin: 0 !important; }
+.cart-btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; width: 56px; height: 40px; padding: 0 5px; background: #fff !important; border: 1.5px solid #e3e8ef !important; border-radius: 11px !important; color: #0f172a; text-decoration: none; }
+.cart-btn svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: #0f172a; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cart-count { position: static; flex: 0 0 auto; min-width: 23px; height: 23px; padding: 0 5px; border-radius: 8px; background: #0f172a !important; color: #fff !important; font-size: 10px !important; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.searchbar { max-width: none; margin: 0 !important; padding: 0 12px 10px !important; background: #fff; }
+.searchbar form { display: flex; align-items: center; gap: 8px; background: #f2f4f8 !important; border: 1.5px solid #e3e8ef; border-radius: 12px; padding: 0 11px !important; height: 42px; box-shadow: none !important; }
+.searchbar svg { width: 17px; height: 17px; flex: 0 0 17px; stroke: #8e9aad; fill: none; stroke-width: 2; order: 2; }
+.searchbar input { flex: 1; min-width: 0; order: 1; border: 0 !important; background: transparent !important; height: 40px; font-size: 12.5px; color: #0f172a; font-family: inherit; outline: none; }
+.searchbar input::placeholder { color: #9aa6b8; font-size: 12px; }
+.searchbar button { display: none !important; }
+
+.hban { margin: 10px 12px 4px; }
+.hban a { position: relative; display: block; height: 92px; border-radius: 15px; overflow: hidden; text-decoration: none; background: #0f172a; }
+.hban img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hban-grad { position: absolute; inset: 0; background: linear-gradient(to left, rgba(15, 23, 42, .93) 0%, rgba(15, 23, 42, .78) 34%, rgba(15, 23, 42, .12) 70%, rgba(15, 23, 42, 0) 100%); }
+.hban-txt { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); display: flex; flex-direction: column; gap: 3px; text-align: right; }
+.hban-txt b { color: #fff; font-size: 14px; font-weight: 800; line-height: 1.2; }
+.hban-txt small { color: #e8b83a; font-size: 10.5px; font-weight: 700; }
+.hsec { margin-top: 10px; }
+.hhead { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; margin-bottom: 7px; }
+.hhead h2 { font-size: 14.5px; font-weight: 800; color: #0f172a; margin: 0; }
+.hhead a { font-size: 11px; font-weight: 700; color: #e8b83a; text-decoration: none; }
+.hcats { display: flex; gap: 7px; padding: 0 12px; }
+.hcat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; background: #fff; border: 1px solid #edf0f5; border-radius: 13px; padding: 9px 3px 8px; text-decoration: none; box-shadow: 0 1px 2px rgba(15, 23, 42, .03); }
+.hcat-ico { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; }
+.hcat-ico svg { width: 26px; height: 26px; fill: none; stroke: #0f172a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.hcat b { font-size: 10px; font-weight: 800; color: #0f172a; white-space: nowrap; }
+
+.grid { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 7px !important; padding: 0 11px; margin: 0 -14px; }
+.pcard { background: #fff; border: 1px solid #eef1f5; border-radius: 13px; overflow: hidden; display: flex; flex-direction: column; }
+.pcard-media { position: relative; display: block; height: 70px; background: #f7f9fc; }
+.pcard-media .thw { position: absolute; inset: 0; }
+.pcard-media .thw .ph { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; background: #f7f9fc; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pcard-media .thw .ph svg { width: 26px; height: 26px; opacity: .3; }
+.pcard-media .thw.ph-card .thi { border-radius: 0; }
+.pcard-body { padding: 4px 5px 5px; display: flex; flex-direction: column; flex: 1; }
+.pcard-name { font-size: 10px; font-weight: 700; color: #0f172a; line-height: 1.45; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard-price { margin-top: 2px; display: flex; align-items: baseline; gap: 3px; }
+.pcard-price b { font-size: 12.5px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+.pcard-price span { font-size: 8.5px; font-weight: 700; color: #8e9aad; white-space: nowrap; }
+.pcard-stock { margin-top: 2px; font-size: 8px; font-weight: 600; color: #a3aebe; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard-acts { margin-top: auto; padding-top: 3px; display: flex; gap: 3px; min-height: 25px; }
+.pcard-buy { flex: 1 1 0; min-width: 0; height: 22px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #0f172a; color: #fff; border: 0; border-radius: 7px; padding: 0 2px; font-size: 9px; font-weight: 800; font-family: inherit; line-height: 1; cursor: pointer; }
+.pcard-inst-btn { flex: 1 1 0; min-width: 0; height: 22px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #fdf6e3; border: 1px solid #e8b83a; color: #0f172a; border-radius: 7px; padding: 0 2px; font-size: 9px; font-weight: 800; line-height: 1; text-align: center; text-decoration: none; }
+.pcard-media .badge { z-index: 2; top: 5px; inset-inline-start: 5px; font-size: 8px; padding: 1px 4px; border-radius: 6px; }
+.badge.used { background: #0f172a; color: #fff; }
+.tag.used { background: #0f172a; color: #fff; }
+.wastrip { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #0f172a; border-radius: 13px; padding: 12px 14px; margin: 2px 12px 10px; text-decoration: none; }
+.wastrip span { color: #fff; font-size: 12px; font-weight: 700; }
+.wastrip b { color: #e8b83a; font-size: 14px; font-weight: 800; direction: ltr; unicode-bidi: embed; }
+
+/* ===== رأس صفحة القوائم ===== */
+.lhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 9px; }
+.lhead .page-title { font-size: 15.5px; font-weight: 800; margin: 0; line-height: 1.3; }
+.lcount { font-size: 10px; font-weight: 600; color: #8e9aad; white-space: nowrap; }
+.lnote { font-size: 10px; font-weight: 600; color: #8e9aad; margin: -3px 0 9px; }
+@media (min-width: 960px) { .grid { grid-template-columns: repeat(5, 1fr) !important; } }
