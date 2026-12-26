@@ -1533,4 +1533,11 @@
   }
 
   boot();
+
+  /* تحويل المتجر لتطبيق على شاشة الموبايل */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* مفيش أوفلاين لو التسجيل فشل */ });
+    });
+  }
 })();
