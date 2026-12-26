@@ -1,5 +1,5 @@
 /* الباجي ستور — service worker */
-var VERSION = 'v1.10.0';
+var VERSION = 'v1.11.0';
 var CACHE = 'albagy-store-' + VERSION;
 
 var ASSETS = [
@@ -9,7 +9,6 @@ var ASSETS = [
   './app.js',
   './products.json',
   './manifest.json',
-  './assets/favicon.svg',
   './assets/icons/v2/icon-192.png',
   './assets/icons/v2/icon-512.png',
   './assets/icons/v2/maskable-192.png',
