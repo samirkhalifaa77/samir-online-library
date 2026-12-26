@@ -85,6 +85,8 @@
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>'
   };
 
+  var ARW = '<svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+
   function toast(msg, isErr) {
     var t = document.getElementById('toast');
     if (!t) return;
@@ -271,7 +273,10 @@
   function thumbHTML(p, extra) {
     var c = catOf(p.cat);
     var ico = ICON[(c && c.icon) || 'box'] || ICON.box;
-    return '<div class="ph ' + (extra || '') + '">' + ico + '</div>';
+    return '<span class="thw ' + (extra || '') + '">' +
+      '<span class="ph ' + (extra || '') + '">' + ico + '</span>' +
+      '<img class="thi" src="assets/photos/' + p.id + '.jpg" alt="' + esc(p.name) + '" loading="lazy" decoding="async" onerror="this.remove()">' +
+      '</span>';
   }
 
   function cardHTML(p) {
@@ -337,7 +342,7 @@
     html += '<section class="hero">' +
       '<div class="hero-text">' +
       '<span class="hero-kicker">ROYAL ELITE · الباجي ستور</span>' +
-      '<h1>كل حاجة لبيتك ومكتبتك <em>من الباجي ستور</em></h1>' +
+      '<h1>حاجات مختارة بعناية <em>ليتك ومكتبتك</em></h1>' +
       '<p>أدوات مكتبية، أجهزة كهربائية ومنزلية، ألعاب وملابس — تقسيط لحد 12 شهر، وتوصيل لكل محافظات مصر.</p>' +
       '<div class="hero-actions">' +
       '<a class="btn btn-gold" href="#/cats">' + ICON.cart + ' تسوق المنتجات</a>' +
@@ -350,11 +355,14 @@
       '</div></div></section>';
 
     html += '<section class="sec"><div class="sec-head"><h2>الأقسام <span>·</span> اختار اللي محتاجه</h2>' +
-      '<a href="#/cats">كل الأقسام</a></div><div class="circles">' +
+      '<a href="#/cats">كل الأقسام</a></div><div class="catlist">' +
       cats.map(function (c) {
-        return '<a class="circle-item" href="#/c/' + c.id + '">' +
-          '<span class="circle-ico">' + (ICON[c.icon] || ICON.box) + '</span>' +
-          '<b>' + esc(c.name) + '</b></a>';
+        var n = liveProducts().filter(function (p) { return p.cat === c.id; }).length;
+        return '<a href="#/c/' + c.id + '">' +
+          '<span class="ci">' + (ICON[c.icon] || ICON.box) + '</span>' +
+          '<b>' + esc(c.name) + '</b>' +
+          '<small>' + nf(n) + ' منتج</small>' +
+          ARW + '</a>';
       }).join('') + '</div></section>';
 
     if (best.length) {
@@ -1741,12 +1749,62 @@
       });
   }
 
+  /* نشيل خلفية التحميل الكحلية بعد ما الصفحة تظهر */
+  document.body.style.background = '';
+
   boot();
 
-  /* تحويل المتجر لتطبيق على شاشة الموبايل */
+  /* نخفي شاشة البداية بعد ما الواجهة تظهر */
+  setTimeout(function () { if (window.__hideSplash) window.__hideSplash(); }, 450);
+
+  /* تحويل المتجر لتطبيق على شاشة الموبايل + تحديث تلقائي */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () { /* مفيش أوفلاين لو التسجيل فشل */ });
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+
+        /* أول تحميل: مفيش controller، فمفيش reload أول مرة */
+        var hadController = !!navigator.serviceWorker.controller;
+
+        /* لو الـcontroller اتغير بعد كده، الصفحة بتتحدث لوحدها مرة واحدة بس */
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (!hadController) { hadController = true; return; }
+          if (sessionStorage.getItem('bagy_reloaded')) return;
+          sessionStorage.setItem('bagy_reloaded', '1');
+          location.reload();
+        });
+
+        /* لو فيه نسخة جديدة مستنية، شريط بدل ما نستنى */
+        function watch(worker) {
+          if (!worker) return;
+          worker.addEventListener('statechange', function () {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+              showUpdateBar(worker);
+            }
+          });
+        }
+        watch(reg.installing);
+        reg.addEventListener('updatefound', function () { watch(reg.installing); });
+
+        setInterval(function () { reg.update().catch(function () {}); }, 60 * 60 * 1000);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') reg.update().catch(function () {});
+        });
+
+        function showUpdateBar(worker) {
+          if (document.getElementById('updbar')) return;
+          var bar = document.createElement('div');
+          bar.id = 'updbar';
+          bar.className = 'updbar';
+          bar.innerHTML = '<span>في تحديث جديد للمتجر</span><button type="button">اضغط للتحديث</button>';
+          bar.querySelector('button').addEventListener('click', function () {
+            bar.querySelector('button').textContent = 'بنحدّث…';
+            try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+            sessionStorage.removeItem('bagy_reloaded');
+            setTimeout(function () { location.reload(); }, 1200);
+          });
+          document.body.appendChild(bar);
+        }
+      }).catch(function () { /* مفيش أوفلاين لو التسجيل فشل */ });
     });
   }
 })();
