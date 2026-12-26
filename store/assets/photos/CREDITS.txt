@@ -30,8 +30,8 @@ u01.jpg  Pexels (ترخيص حر) - مروحة مكتب
   type-bag.webp          = صورة محفوظة من نفس النوع
   type-balloon.webp      = صورة محفوظة من نفس النوع
   type-balloon-2.webp    Pexels photo 4046701
-  type-balloon-3.webp    Pexels photo 3905846
-  type-battery.webp      = صورة محفوظة من نفس النوع
+  type-balloon-3.webp    Pexels photo 3905855
+  type-battery.webp      Pexels photo 19810747
   type-beads.webp        = صورة محفوظة من نفس النوع
   type-book.webp         = صورة محفوظة من نفس النوع
   type-book-2.webp       Pexels photo 40024891
@@ -43,16 +43,15 @@ u01.jpg  Pexels (ترخيص حر) - مروحة مكتب
   type-colors-2.webp     Pexels photo 4534337
   type-colors-3.webp     Pexels photo 5748834
   type-colors-4.webp     Pexels photo 8014282
-  type-correction.webp   = صورة محفوظة من نفس النوع
+  type-correction.webp   Wikimedia Commons — "Correction tape (5mmx8m)"
   type-crayons.webp      Pexels photo 8014289
   type-cutter.webp       = صورة محفوظة من نفس النوع
   type-envelope.webp     = صورة محفوظة من نفس النوع
-  type-eraser.webp       = صورة محفوظة من نفس النوع
   type-eraser-2.webp     Pexels photo 6555379
   type-folder.webp       = صورة محفوظة من نفس النوع
   type-folder-2.webp     Pexels photo 1764956
   type-folder-3.webp     Pexels photo 3944416
-  type-geo.webp          = صورة محفوظة من نفس النوع
+  type-geo.webp          Pexels photo 5412364
   type-gift.webp         = صورة محفوظة من نفس النوع
   type-glue.webp         = صورة محفوظة من نفس النوع
   type-jewelry.webp      Pexels photo 15727970
@@ -67,13 +66,14 @@ u01.jpg  Pexels (ترخيص حر) - مروحة مكتب
   type-mug.webp          Pexels photo 12024967
   type-necklace.webp     = صورة محفوظة من نفس النوع
   type-notebook.webp     = صورة محفوظة من نفس النوع
-  type-notebook-2.webp   Pexels photo 8099473
-  type-notebook-3.webp   Pexels photo 5712503
+  type-notebook-2.webp   Pexels photo 19810866
+  type-notebook-3.webp   Pexels photo 6193141
+  type-notebook-4.webp   Pexels photo 7956724
   type-paper.webp        Pexels photo 4038653
   type-paper-2.webp      Pexels photo 28380284
-  type-pen.webp          Pexels photo 10202692
-  type-pen-2.webp        Pexels photo 1101236
-  type-pen-3.webp        Pexels photo 236111
+  type-pen.webp          Pexels photo 7431849
+  type-pen-2.webp        Pexels photo 1090680
+  type-pen-3.webp        Wikimedia Commons — "Ballpoint Pen DS"
   type-pencil.webp       = صورة محفوظة من نفس النوع
   type-pencil-2.webp     Pexels photo 7917565
   type-pencil-3.webp     Pexels photo 41323530
@@ -87,18 +87,30 @@ u01.jpg  Pexels (ترخيص حر) - مروحة مكتب
   type-scissors.webp     = صورة محفوظة من نفس النوع
   type-sharpener.webp    Pexels photo 6837786
   type-stapler.webp      Pexels photo 8251060 (مقصوصة)
-  type-stickynote.webp   = صورة محفوظة من نفس النوع
+  type-stickynote.webp   Pexels photo 6991811
   type-sunglasses.webp   = صورة محفوظة من نفس النوع
   type-tape.webp         = صورة محفوظة من نفس النوع
   type-tape-2.webp       Pexels photo 32001385
   type-tape-3.webp       Pexels photo 32001365
   type-tissue.webp       Pexels photo 2292081
-  type-tissue-2.webp     Pexels photo 35539861
   type-toygun.webp       Pexels photo 5257440
   type-toygun-2.webp     Pexels photo 5257443
   type-toygun-3.webp     Pexels photo 5257401
 
 صور من ويكيميديا كومنز (رخصة حرة):
-  type-eraser.webp       "Pink Pearl eraser" — Public domain
-  type-correction.webp   "Correction tape by Jinuo" — CC0
-  type-eraser-3.webp     "Radiergummies" — MarkusHagenlocher — CC BY-SA 3.0
+
+صور أضيفت في v1.16.15 (Pexels، ترخيص مجاني للاستخدام التجاري):
+  type-candle-2.webp     Pexels photo 6800787
+  type-candle-3.webp     Pexels photo 6683024
+  type-candle-4.webp     Pexels photo 6311861
+  type-correction-2.webp Pexels photo 5412128
+  type-necklace-2.webp   Pexels photo 8100405
+  type-necklace-3.webp   Pexels photo 10961457
+  type-bag-2.webp        Pexels photo 41101589
+  type-envelope-2.webp   Pexels photo 11385660
+  type-scissors-2.webp   Pexels photo 3990146
+  type-gift-2.webp       Pexels photo 5725857
+  type-marbles-2.webp    Pexels photo 31198340
+  type-eraser-3.webp     Pexels photo 5412105
+  type-eraser-4.webp     Pexels photo 5412130
+  type-eraser-5.webp     Pexels photo 5705983
