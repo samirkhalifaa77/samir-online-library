@@ -35,7 +35,6 @@ u01.jpg  Pexels (ترخيص حر) - مروحة مكتب
   type-beads.webp        = صورة محفوظة من نفس النوع
   type-book.webp         = صورة محفوظة من نفس النوع
   type-book-2.webp       Pexels photo 40024891
-  type-book-3.webp       Pexels photo 2465878
   type-book-4.webp       Pexels photo 32046500
   type-bulb.webp         = صورة محفوظة من نفس النوع
   type-calculator.webp   = صورة محفوظة من نفس النوع
@@ -102,3 +101,4 @@ u01.jpg  Pexels (ترخيص حر) - مروحة مكتب
 صور من ويكيميديا كومنز (رخصة حرة):
   type-eraser.webp       "Pink Pearl eraser" — Public domain
   type-correction.webp   "Correction tape by Jinuo" — CC0
+  type-eraser-3.webp     "Radiergummies" — MarkusHagenlocher — CC BY-SA 3.0
