@@ -1,9 +1,9 @@
 {
-  "versionCode": 139,
-  "versionName": "4.17",
-  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.17/maktaba-online.apk",
-  "size": 1000843,
-  "sha256": "596f2ca850d6e1c0618021f867405e1b250d779d4877889edc2bf69ecdb5e1d0",
+  "versionCode": 140,
+  "versionName": "4.18",
+  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.18/maktaba-online.apk",
+  "size": 1004940,
+  "sha256": "0a5e576de2ab4e083ecbad60a720bc3f9569e4a5dd54a6d21d188647cb60169e",
   "date": "2026-12-26",
-  "notes": "كل الأرقام إنجليزي، وجرد المخزن (319 صنف) جوّه كاشير المكتبة."
+  "notes": "تاب مبيعات الأصناف + تاب جرد المخزون، وخانات التاريخ والوقت إنجليزي."
 }
