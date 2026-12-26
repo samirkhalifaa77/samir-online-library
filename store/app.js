@@ -82,6 +82,8 @@
     print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 17h12v4H6z"/></svg>',
     clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>',
     info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 8h.01"/></svg>',
+    tag: '<svg viewBox="0 0 24 24"><path d="M20.5 13.5 13 21l-9-9V4h8l8.5 8.5a1.4 1.4 0 0 1 0 1z"/><circle cx="8" cy="8" r="1.6"/></svg>',
+    fridge: '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 10h12"/><path d="M9 6v2M9 12.5v2.5"/></svg>',
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>'
   };
 
@@ -273,40 +275,29 @@
   function thumbHTML(p, extra) {
     var c = catOf(p.cat);
     var ico = ICON[(c && c.icon) || 'box'] || ICON.box;
+    var src = (p.image && String(p.image).indexOf('data:') === 0) ? p.image : 'assets/photos/' + p.id + '.jpg';
     return '<span class="thw ' + (extra || '') + '">' +
       '<span class="ph ' + (extra || '') + '">' + ico + '</span>' +
-      '<img class="thi" src="assets/photos/' + p.id + '.jpg" alt="' + esc(p.name) + '" loading="lazy" decoding="async" onerror="this.remove()">' +
+      '<img class="thi" src="' + src + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" onerror="this.remove()">' +
       '</span>';
   }
 
   function cardHTML(p) {
-    var low = isLow(p);
-    var badge = '';
-    if (low) badge = '<span class="badge low">آخر كمية</span>';
-    else if (p.bestseller) badge = '<span class="badge hot">الأكثر مبيعاً</span>';
-    else if (p.featured) badge = '<span class="badge">مميز</span>';
-
-    var prices, actions;
-    if (canInstall(p)) {
-      prices = '<div class="card-prices">' +
-        '<div class="pcol"><small>كاش (ج.م)</small><b>' + nf(p.cash) + '</b></div>' +
-        '<div class="pcol inst"><small>تقسيط (ج.م)</small><b>' + nf(p.install) + '</b><em>قسط ' + nf(monthlyOf(p)) + '/شهر</em></div>' +
-        '</div>';
-      actions = '<div class="card-actions">' +
-        '<button class="btn-cash" data-add="' + p.id + '">اشتري كاش</button>' +
-        '<a class="btn-inst" href="#/p/' + p.id + '">اطلب تقسيط</a></div>';
-    } else {
-      prices = '<div class="card-prices"><div class="pcol solo"><small>السعر كاش</small><b>' + nf(p.cash) + ' ج.م</b><em>المنتج ده كاش فقط</em></div></div>';
-      actions = '<div class="card-actions"><button class="btn-cash solo" data-add="' + p.id + '">اشتري كاش</button></div>';
-    }
-
-    return '<article class="card">' +
-      '<a class="card-media" href="#/p/' + p.id + '">' + badge +
-      thumbHTML(p, 'ph-card') + '</a>' +
-      '<div class="card-body">' +
-      '<a class="card-name" href="#/p/' + p.id + '">' + esc(p.name) + '</a>' +
-      '<div class="card-qty"><span class="dot' + (low ? ' low' : '') + '"></span> متاح ' + nf(p.qty) + ' قطعة</div>' +
-      prices + actions +
+    var low = isLow(p) && !p.used;
+    var badges = '';
+    if (p.used) badges += '<span class="badge used">مستعمل</span>';
+    if (low) badges += '<span class="badge low">آخر كمية</span>';
+    var qty = Number(p.qty) || 0;
+    var stock = qty > 0 ? 'متاح ' + nf(qty) + ' قطعة' : 'خلص من المخزن';
+    var acts = '<button class="pcard-buy" data-add="' + p.id + '">اشترِ</button>';
+    if (canInstall(p)) acts = '<a class="pcard-inst-btn" href="#/p/' + p.id + '">تقسيط</a>' + acts;
+    return '<article class="pcard">' +
+      '<a class="pcard-media" href="#/p/' + p.id + '">' + badges + thumbHTML(p, 'ph-card') + '</a>' +
+      '<div class="pcard-body">' +
+      '<a class="pcard-name" href="#/p/' + p.id + '">' + esc(p.name) + '</a>' +
+      '<div class="pcard-price"><b>' + nf(p.cash) + '</b><span>ج.م كاش</span></div>' +
+      '<div class="pcard-stock">' + stock + '</div>' +
+      '<div class="pcard-acts">' + acts + '</div>' +
       '</div></article>';
   }
 
@@ -335,55 +326,35 @@
   function renderHome() {
     var ps = liveProducts();
     var best = ps.filter(function (p) { return p.bestseller; });
-    var feat = ps.filter(function (p) { return p.featured; });
-    var cats = (DATA.categories || []);
+    var homeCats = [
+      { id: 'library', name: 'مكتبة', icon: 'book' },
+      { id: 'clothes', name: 'ملابس', icon: 'shirt' },
+      { id: 'devices', name: 'أجهزة', icon: 'fridge' },
+      { id: 'toys', name: 'ألعاب', icon: 'toy' },
+      { id: 'used', name: 'مستعمل', icon: 'tag' }
+    ];
     var html = '';
 
-    html += '<section class="hero">' +
-      '<div class="hero-text">' +
-      '<span class="hero-kicker">ROYAL ELITE · الباجي ستور</span>' +
-      '<h1>حاجات مختارة بعناية <em>ليتك ومكتبتك</em></h1>' +
-      '<p>أدوات مكتبية، أجهزة كهربائية ومنزلية، ألعاب وملابس — تقسيط لحد 12 شهر، وتوصيل لكل محافظات مصر.</p>' +
-      '<div class="hero-actions">' +
-      '<a class="btn btn-gold" href="#/cats">' + ICON.cart + ' تسوق المنتجات</a>' +
-      '<a class="btn btn-ghost" href="#/calc">' + ICON.calc + ' احسب قسطك</a>' +
-      '</div>' +
-      '<div class="hero-chips">' +
-      '<span class="hero-chip">' + ICON.truck + ' توصيل من 3 إلى 10 أيام</span>' +
-      '<span class="hero-chip">' + ICON.shield + ' ضمان على الأجهزة</span>' +
-      '<span class="hero-chip">' + ICON.cash + ' كاش عند الاستلام</span>' +
-      '</div></div></section>';
+    html += '<section class="hban"><a href="#/c/devices">' +
+      '<img src="assets/photos/p09.jpg" alt="أجهزة بالتقسيط">' +
+      '<span class="hban-grad"></span>' +
+      '<span class="hban-txt"><b>أجهزة بالتقسيط</b><small>تلاجة · بوتاجاز · غسالة</small></span>' +
+      '</a></section>';
 
-    html += '<section class="sec"><div class="sec-head"><h2>الأقسام <span>·</span> اختار اللي محتاجه</h2>' +
-      '<a href="#/cats">كل الأقسام</a></div><div class="catlist">' +
-      cats.map(function (c) {
-        var n = liveProducts().filter(function (p) { return p.cat === c.id; }).length;
-        return '<a href="#/c/' + c.id + '">' +
-          '<span class="ci">' + (ICON[c.icon] || ICON.box) + '</span>' +
-          '<b>' + esc(c.name) + '</b>' +
-          '<small>' + nf(n) + ' منتج</small>' +
-          ARW + '</a>';
+    html += '<section class="sec hsec"><div class="hhead"><h2>الأقسام</h2><a href="#/cats">شوف الكل ›</a></div>' +
+      '<div class="hcats">' + homeCats.map(function (c) {
+        return '<a class="hcat" href="#/c/' + c.id + '">' +
+          '<span class="hcat-ico">' + (ICON[c.icon] || ICON.box) + '</span>' +
+          '<b>' + esc(c.name) + '</b></a>';
       }).join('') + '</div></section>';
 
     if (best.length) {
-      html += '<section class="sec"><div class="sec-head"><h2>الأكثر مبيعاً</h2><a href="#/c/' + best[0].cat + '">شوف أكتر</a></div>' +
-        '<p class="sec-sub">المنتجات اللي الزباين بيطلبوها أكتر</p>' + hrowHTML(best) + '</section>';
+      html += '<section class="sec hsec"><div class="hhead"><h2>الأكثر مبيعاً</h2><a href="#/cats">شوف الكل ›</a></div>' +
+        gridHTML(best.slice(0, 6)) + '</section>';
     }
 
-    if (feat.length) {
-      html += '<section class="sec"><div class="sec-head"><h2>منتجات مميزة</h2><a href="#/cats">شوف الكل</a></div>' +
-        '<p class="sec-sub">اختيارات المكتبة ليك</p>' + gridHTML(feat) + '</section>';
-    }
-
-    html += '<section class="sec"><div class="trust">' +
-      '<div class="trust-item">' + ICON.truck + '<div><b>توصيل لكل المحافظات</b><small>أرامكس، بوسطة، البريد المصري</small></div></div>' +
-      '<div class="trust-item">' + ICON.shield + '<div><b>ضمان على الأجهزة</b><small>حسب ماركة كل جهاز</small></div></div>' +
-      '<div class="trust-item">' + ICON.cash + '<div><b>دفع مريح</b><small>كاش عند الاستلام أو تحويل</small></div></div>' +
-      '<div class="trust-item">' + ICON.info + '<div><b>استبدال 14 يوم</b><small>بشرط الحالة والتغليف</small></div></div>' +
-      '</div></section>';
-
-    html += '<section class="sec"><div class="sec-head"><h2>كل المنتجات</h2><a href="#/cats">شوف الكل</a></div>' +
-      gridHTML(ps.slice(0, 8)) + '</section>';
+    html += '<section class="sec hsec"><a class="wastrip" href="https://wa.me/201019940041" target="_blank" rel="noopener">' +
+      '<span>اطلب على واتساب</span><b>01019940041</b></a></section>';
 
     setView(html);
     setNav('home');
@@ -406,16 +377,30 @@
   }
 
   /* ============ قسم ============ */
+  function catProducts(catId) {
+    var ps = liveProducts();
+    if (catId === 'devices') {
+      return ps.filter(function (p) { return p.cat === 'electric' || p.cat === 'home'; });
+    }
+    return ps.filter(function (p) { return p.cat === catId; });
+  }
+
   function renderCategory(catId, sub) {
     var c = catOf(catId);
-    if (!c) { renderNotFound(); return; }
-    var ps = liveProducts().filter(function (p) { return p.cat === catId; });
-    var subs = c.subs || [];
+    var isDevices = (catId === 'devices');
+    if (!c && !isDevices) { renderNotFound(); return; }
+    var title = isDevices ? 'أجهزة' : c.name;
+    var ps = catProducts(catId);
+    var subs = isDevices ? [] : (c.subs || []);
     if (sub) ps = ps.filter(function (p) { return p.sub === sub; });
 
-    var html = '<div class="crumb"><a href="#/">الرئيسية</a> / <a href="#/cats">الأقسام</a> / ' + esc(c.name) + '</div>' +
-      '<h1 class="page-title">' + esc(c.name) + '</h1>' +
-      '<p class="page-sub">' + nf(ps.length) + ' منتج متاح دلوقتي — كاش وتقسيط.</p>';
+    var html = '<div class="crumb"><a href="#/">الرئيسية</a> / <a href="#/cats">الأقسام</a> / ' + esc(title) + '</div>' +
+      '<div class="lhead"><h1 class="page-title">' + esc(title) + '</h1><span class="lcount">' + nf(ps.length) + ' منتج</span></div>' +
+      (catId === 'used' ? '<p class="lnote">مستعمل — كاش فقط، والكمية قطعة واحدة.</p>' : '');
+
+    if (catId === 'used' && FB.auth && FB.auth.currentUser) {
+      html += '<div class="admin-bar"><a class="btn btn-gold btn-sm" href="#/admin">' + ICON.plus + ' أضف حاجة مستعملة</a></div>';
+    }
 
     if (subs.length) {
       html += '<div class="chips">' +
@@ -443,8 +428,8 @@
       });
     }
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / بحث</div>' +
-      '<h1 class="page-title">نتيجة البحث</h1>' +
-      '<p class="page-sub">' + (q ? 'عن: «' + esc(q) + '» — ' + nf(ps.length) + ' منتج' : 'اكتب اسم المنتج في خانة البحث فوق.') + '</p>';
+      '<div class="lhead"><h1 class="page-title">نتيجة البحث</h1><span class="lcount">' + nf(ps.length) + ' منتج</span></div>' +
+      '<p class="lnote">' + (q ? 'عن: «' + esc(q) + '»' : 'اكتب اسم المنتج في خانة البحث فوق.') + '</p>';
     html += ps.length ? gridHTML(ps) : emptyHTML('مفيش نتيجة للبحث', 'جرّب كلمة تانية زي «مكواة» أو «كشكول».', '#/cats', 'اتفرج على الأقسام');
     setView(html);
     setNav('');
@@ -470,6 +455,7 @@
     if (p.sku) tags += '<span class="tag">كود الصنف: ' + esc(p.sku) + '</span>';
     if (p.brand) tags += '<span class="tag">' + esc(p.brand) + '</span>';
     if (p.warranty) tags += '<span class="tag green">' + esc(p.warranty) + '</span>';
+    if (p.used) tags += '<span class="tag used">مستعمل</span>';
     if (low) tags += '<span class="tag gold">آخر كمية</span>';
 
     var priceBlock = '<div class="price-box"><div class="row1"><span class="cash">' + nf(p.cash) + ' <span>ج.م</span></span>' +
@@ -1507,6 +1493,7 @@
       '<div class="fld"><label>الألوان (بفاصلة)</label><input id="pfColors" value="' + esc((p.colors || []).join(', ')) + '"></div>' +
       '<div class="fld"><label>المواصفات (بفاصلة)</label><input id="pfSpecs" value="' + esc((p.specs || []).join(', ')) + '"></div>' +
       '<div class="fld"><label>الوصف (3 سطور)</label><textarea id="pfDesc">' + esc(p.desc || '') + '</textarea></div>' +
+      '<div class="fld"><label>مستعمل؟</label><select id="pfUsed"><option value="0"' + (!p.used ? ' selected' : '') + '>لأ — جديد</option><option value="1"' + (p.used ? ' selected' : '') + '>أيوه — يتحط في قسم مستعمل</option></select></div>' +
       '<div class="fld"><label>جهاز ثقيل؟</label><select id="pfHeavy"><option value="0"' + (!p.heavy ? ' selected' : '') + '>لأ</option><option value="1"' + (p.heavy ? ' selected' : '') + '>أيوه — توصيل محلي بالاتفاق</option></select></div>' +
       '<div class="fld"><label>صورة المنتج</label><input id="pfImage" type="file" accept="image/*"><div class="err">مش اتحملت صورة</div></div>' +
       '</div>' +
@@ -1554,7 +1541,8 @@
         id: editing.id,
         name: name,
         sku: val('pfSku').trim(),
-        cat: val('pfCat'),
+        cat: val('pfUsed') === '1' ? 'used' : val('pfCat'),
+        used: val('pfUsed') === '1',
         sub: val('pfSub').trim(),
         brand: val('pfBrand').trim(),
         warranty: val('pfWarranty').trim(),
