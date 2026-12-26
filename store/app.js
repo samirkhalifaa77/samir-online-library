@@ -330,7 +330,6 @@
       { id: 'library', name: 'مكتبة', img: 'p01' },
       { id: 'clothes', name: 'ملابس', img: 'p19' },
       { id: 'devices', name: 'أجهزة', img: 'p05' },
-      { id: 'toys', name: 'ألعاب', img: 'p12' },
       { id: 'used', name: 'مستعمل', img: 'u01' }
     ];
     var html = '';
@@ -338,7 +337,7 @@
     html += '<section class="hban"><a href="#/c/devices">' +
       '<img src="assets/photos/p09.jpg" alt="أجهزة بالتقسيط">' +
       '<span class="hban-grad"></span>' +
-      '<span class="hban-txt"><b>أجهزة بالتقسيط</b><small>تلاجة · بوتاجاز · غسالة</small></span>' +
+      '<span class="hban-txt"><b>أجهزة كهربائية ومنزلية</b><small>كاش وتقسيط</small></span>' +
       '</a></section>';
 
     html += '<section class="sec hsec"><div class="hhead"><h2>الأقسام</h2><a href="#/cats">شوف الكل ›</a></div>' +
@@ -362,7 +361,7 @@
     var cats = (DATA.categories || []);
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / الأقسام</div>' +
       '<h1 class="page-title">أقسام المتجر</h1>' +
-      '<p class="page-sub">خمس أقسام: مكتبة وأدوات، أجهزة كهربائية، أجهزة منزلية، ألعاب وأطفال، وملابس.</p>';
+      '<p class="page-sub">خمس أقسام: مكتبة وأدوات، أجهزة كهربائية، أجهزة منزلية، ملابس، ومستعمل — والألعاب والأطفال جوه المكتبة.</p>';
     cats.forEach(function (c) {
       var ps = liveProducts().filter(function (p) { return p.cat === c.id; });
       if (!ps.length) return;
