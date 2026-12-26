@@ -1,5 +1,5 @@
 /* الباجي ستور — service worker */
-var VERSION = 'v1.3.0';
+var VERSION = 'v1.9.0';
 var CACHE = 'albagy-store-' + VERSION;
 
 var ASSETS = [
@@ -12,7 +12,12 @@ var ASSETS = [
   './assets/favicon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png',
+  './assets/icon-192-maskable.png',
+  './assets/icon-512-maskable.png',
   './assets/placeholder.svg',
+  './assets/logo.png',
+  './assets/hero2.jpg',
+  './assets/splash-top.png',
   './vendor/firebase-app-compat.js',
   './vendor/firebase-auth-compat.js',
   './vendor/firebase-firestore-compat.js',
@@ -21,6 +26,10 @@ var ASSETS = [
 ];
 for (var i = 1; i <= 16; i++) {
   ASSETS.push('./assets/p' + (i < 10 ? '0' + i : i) + '.svg');
+}
+/* صور المنتجات الحقيقية */
+for (var j = 1; j <= 22; j++) {
+  ASSETS.push('./assets/photos/p' + (j < 10 ? '0' + j : j) + '.jpg');
 }
 
 self.addEventListener('install', function (e) {
@@ -31,6 +40,11 @@ self.addEventListener('install', function (e) {
       }));
     }).then(function () { return self.skipWaiting(); })
   );
+});
+
+/* لو الصفحة طلبت تحديث فوري */
+self.addEventListener('message', function (e) {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', function (e) {
