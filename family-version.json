@@ -1,9 +1,9 @@
 {
-  "versionCode": 52,
-  "versionName": "3.31",
+  "versionCode": 53,
+  "versionName": "3.32",
   "apk": "https://samirkhalifaa77.github.io/samir-online-library/family/family-accounts.apk",
   "size": 1067578,
-  "sha256": "161f27acacf77195920a391367be915ed39bbb2d127ff74803b7015b7b65df95",
+  "sha256": "0976d9ad5370a8cb36065bb82b6d56f68fc4e5a26e26685a99b8dbc8bbfba206",
   "date": "2026-12-26",
-  "notes": "تحديث 3.31 — تحصيل جمعية المقابر بيتخصم من متأخرات البيت فورًا."
+  "notes": "تحديث 3.32."
 }
