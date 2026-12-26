@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>الباجي ستور — كل حاجة لبيتك ومكتبتك، كاش وتقسيط</title>
+<title>الباجي ستور — حاجات مختارة بعناية لبيتك ومكتبتك</title>
 <meta name="description" content="الباجي ستور: أدوات مكتبية وأجهزة كهربائية ومنزلية وألعاب وملابس، كاش وتقسيط، مع توصيل لكل المحافظات. واتساب 01019940041.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -15,8 +15,34 @@
 <meta name="apple-mobile-web-app-title" content="الباجي ستور">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="styles.css">
+<style>html,body{background:#ffffff}</style>
 </head>
-<body>
+<body style="background:#ffffff">
+<div id="splash" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:#ffffff;overflow:hidden;font-family:'Cairo','Segoe UI',system-ui,sans-serif">
+  <div style="position:absolute;top:0;right:0;left:0;height:37.9%;background:#ffffff url('assets/splash-top.png') center/cover no-repeat"></div>
+  <div style="position:absolute;top:37.9%;right:0;left:0;bottom:0;padding:26px 20px 76px;text-align:center">
+    <div style="color:#0f172a;font-size:29px;font-weight:800;line-height:1.3">الباجي ستور</div>
+    <div style="color:#5a6b83;font-size:13px;font-weight:600;margin-top:8px">حاجات مختارة بعناية لبيتك ومكتبتك</div>
+    <div style="width:58px;height:3px;background:#e8b83a;border-radius:2px;margin:18px auto 16px"></div>
+    <div style="color:#0f172a;font-size:16px;font-weight:800">إدارة سمير أبو حفصة</div>
+    <div style="color:#5a6b83;font-size:12.5px;font-weight:600;margin-top:6px">تواصل واتساب</div>
+    <div style="display:inline-block;margin-top:12px;background:#0f172a;color:#e8b83a;font-weight:800;font-size:20px;padding:12px 26px;border-radius:12px;letter-spacing:.5px">01019940041</div>
+  </div>
+  <div style="position:absolute;right:0;left:0;bottom:0;padding:0 18px 22px;text-align:center;color:#5a6b83;font-size:11.5px;font-weight:600;line-height:1.7">سوهاج – مركز المنشأة – الباجية بالشيخ يوسف<br>بجوار مسجد آل شهاب</div>
+</div>
+<script>
+(function () {
+  var el = document.getElementById('splash');
+  function hide() {
+    if (!el || el.dataset.off) return;
+    el.dataset.off = '1';
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }
+  window.__hideSplash = hide;
+  setTimeout(hide, 4000);
+})();
+</script>
+
 
 <div class="topstrip">
   <div class="topstrip-in">
@@ -28,11 +54,11 @@
 <header class="topbar">
   <div class="topbar-in">
     <a class="brand" href="#/">
-      <span class="brand-mark">ب</span>
+      <img class="brand-mark" src="assets/icon-192.png" alt="الباجي ستور" width="40" height="40">
       <span class="brand-text">
         <span class="brand-elite">ROYAL ELITE</span>
         <b>الباجي ستور</b>
-        <small class="brand-tag">كل حاجة لبيتك ومكتبتك — كاش وتقسيط</small>
+        <small class="brand-tag">حاجات مختارة بعناية لبيتك ومكتبتك</small>
       </span>
     </a>
     <div class="topbar-actions">
