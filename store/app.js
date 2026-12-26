@@ -275,7 +275,7 @@
   function thumbHTML(p, extra) {
     var c = catOf(p.cat);
     var ico = ICON[(c && c.icon) || 'box'] || ICON.box;
-    var src = (p.image && String(p.image).indexOf('data:') === 0) ? p.image : 'assets/photos/' + p.id + '.jpg';
+    var src = (p.image && String(p.image).indexOf('data:') === 0) ? p.image : (p.photo || ('assets/photos/' + p.id + '.jpg'));
     return '<span class="thw ' + (extra || '') + '">' +
       '<span class="ph ' + (extra || '') + '">' + ico + '</span>' +
       '<img class="thi" src="' + src + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" onerror="this.remove()">' +
