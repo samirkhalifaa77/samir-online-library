@@ -331,7 +331,7 @@
       { id: 'clothes', name: 'ملابس', img: 'p19' },
       { id: 'devices', name: 'أجهزة', img: 'p05' },
       { id: 'used', name: 'مستعمل', img: 'u01' }
-    ];
+    ].filter(function (c) { return catProducts(c.id).length > 0; });
     var html = '';
 
     html += '<section class="hban"><a href="#/c/devices">' +
@@ -361,7 +361,7 @@
     var cats = (DATA.categories || []);
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / الأقسام</div>' +
       '<h1 class="page-title">أقسام المتجر</h1>' +
-      '<p class="page-sub">خمس أقسام: مكتبة وأدوات، أجهزة كهربائية، أجهزة منزلية، ملابس، ومستعمل — والألعاب والأطفال جوه المكتبة.</p>';
+      '<p class="page-sub">كل أقسام المتجر في مكان واحد — والألعاب والأطفال جوه المكتبة.</p>';
     cats.forEach(function (c) {
       var ps = liveProducts().filter(function (p) { return p.cat === c.id; });
       if (!ps.length) return;
