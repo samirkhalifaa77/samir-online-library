@@ -1,9 +1,9 @@
 {
-  "versionCode": 138,
-  "versionName": "4.16",
-  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.16/maktaba-online.apk",
-  "size": 996749,
-  "sha256": "f2e60119fb093bba6c086fe16929f49f894a68256cdc147e3638e948ff84877d",
+  "versionCode": 139,
+  "versionName": "4.17",
+  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.17/maktaba-online.apk",
+  "size": 1000843,
+  "sha256": "596f2ca850d6e1c0618021f867405e1b250d779d4877889edc2bf69ecdb5e1d0",
   "date": "2026-12-26",
-  "notes": "قسم «حسناء»: التحصيل بقى يخصم من إجمالي العميل بدل كل صنف لوحده."
+  "notes": "كل الأرقام إنجليزي، وجرد المخزن (319 صنف) جوّه كاشير المكتبة."
 }
