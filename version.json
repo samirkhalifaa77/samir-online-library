@@ -1,1 +1,9 @@
-{"versionCode": 132, "versionName": "4.10", "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.10/maktaba-online.apk", "size": 992651, "sha256": "24b35791a171ccaac21fef7b4a74271b0b81484db230c4dcd409536cf1b70868", "date": "2026-12-26", "notes": "كارت العميل في أقساط العملاء بقى مختصر: الأصناف مقفولة وتتفتح بضغطة، من غير أي تغيير في التصميم."}
+{
+  "versionCode": 133,
+  "versionName": "4.11",
+  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.11/maktaba-online.apk",
+  "size": 992651,
+  "sha256": "8d793bf96bcba682956d78db2377c3c1790a72c6230e184959d35d38473baf58",
+  "date": "2026-12-26",
+  "notes": "الخزنة بقت للأقساط والأرباح بس، والديون اتفصلت تمامًا عن حسابات المكتب."
+}
