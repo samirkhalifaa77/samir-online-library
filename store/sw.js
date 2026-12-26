@@ -1,5 +1,5 @@
 /* الباجي ستور — service worker */
-var VERSION = 'v1.2.0';
+var VERSION = 'v1.3.0';
 var CACHE = 'albagy-store-' + VERSION;
 
 var ASSETS = [
@@ -13,6 +13,9 @@ var ASSETS = [
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/placeholder.svg',
+  './vendor/firebase-app-compat.js',
+  './vendor/firebase-auth-compat.js',
+  './vendor/firebase-firestore-compat.js',
   './fonts/cairo-arabic.woff2',
   './fonts/cairo-latin.woff2'
 ];
