@@ -1,9 +1,9 @@
 {
-  "versionCode": 136,
-  "versionName": "4.14",
-  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.14/maktaba-online.apk",
-  "size": 992646,
-  "sha256": "0f1c6248574db513bfde8b9b2c12fe09122ed57aa8575c66d545222e3259f9ae",
+  "versionCode": 137,
+  "versionName": "4.15",
+  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.15/maktaba-online.apk",
+  "size": 996748,
+  "sha256": "3b89a38937b5f09e710bed429f237eedf5917dbfa04daa39686986a17dd56be4",
   "date": "2026-12-26",
-  "notes": "كشف الخزنة (مشاركة/طباعة) والحركات الأحدث فوق."
+  "notes": "إصلاح إلغاء الدفعة (كان بيزحزح الجدول) وتوحيد رقم أقساط عليّا."
 }
