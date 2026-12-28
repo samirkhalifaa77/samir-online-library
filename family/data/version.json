@@ -1,9 +1,9 @@
 {
-  "versionCode": 90,
-  "versionName": "3.69",
+  "versionCode": 91,
+  "versionName": "3.70",
   "apk": "https://samirkhalifaa77.github.io/samir-online-library/family/data/family-accounts.apk",
   "size": 1096322,
-  "sha256": "01cd635818bb2f91d1d1cd32f1f30a8ce6136a4a647a2ce4de5324283c4d3e53",
+  "sha256": "693a6a78a326b6b60e651b63436024e29c4bbc555e205fd3845b87bd2ddd908c",
   "date": "2026-12-28",
-  "notes": "تحديث 3.69 — توزيع الدفعات على الشهور حسب بيانها، ترتيب الحركات بالتاريخ، وتحذير الدفعة الزيادة."
+  "notes": "تحديث 3.70 — توزيع الدفعات على شهورها، وتصحيح شهر حركة 28-12 (850) إلى شهر 12."
 }
