@@ -1,9 +1,9 @@
 {
-  "versionCode": 91,
-  "versionName": "3.70",
+  "versionCode": 92,
+  "versionName": "3.71",
   "apk": "https://samirkhalifaa77.github.io/samir-online-library/family/data/family-accounts.apk",
-  "size": 1088130,
-  "sha256": "7a0404b9bc699c03ae02951789548a440802b8da13a288984cefab9d4b521f38",
+  "size": 1092226,
+  "sha256": "c45ca1d76cad4817f0e8453aa062bc910b860a0a0d663817ad53fee36159d336",
   "date": "2026-12-28",
-  "notes": "تحديث 3.70 — توزيع الدفعات على شهورها، وتصحيح شهر حركة 28-12 (850) إلى شهر 12."
+  "notes": "تحديث 3.71 — كشف الحساب من زرار PDF للحساب المفتوح، وشيت الخيارات فوق كل الشاشات."
 }
