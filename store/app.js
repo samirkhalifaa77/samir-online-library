@@ -50,7 +50,11 @@
   var view = document.getElementById('view');
 
   /* ============ أدوات ============ */
-  function nf(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }); }
+  function nf(n) {
+    var v = Number(n) || 0;
+    var frac = Math.round(v * 100) / 100 !== Math.round(v);
+    return v.toLocaleString('en-US', { maximumFractionDigits: frac ? 2 : 0, minimumFractionDigits: 0 });
+  }
   function egp(n) { return nf(n) + ' ج.م'; }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -119,7 +123,12 @@
     return null;
   }
 
+  var VIRTUAL_CATS = {
+    toys: { id: 'toys', name: 'أطفال وألعاب', icon: 'toy', subs: [] }
+  };
+
   function catOf(id) {
+    if (VIRTUAL_CATS[id]) return VIRTUAL_CATS[id];
     var cs = (DATA && DATA.categories) || [];
     for (var i = 0; i < cs.length; i++) { if (cs[i].id === id) return cs[i]; }
     return null;
@@ -272,13 +281,20 @@
     });
   }
 
+  function photoSrc(p) {
+    if (p.image && String(p.image).indexOf('data:') === 0) return p.image;
+    if (p.photo) return p.photo;
+    if (p.image && /\.(jpe?g|png|webp|gif|avif)$/i.test(String(p.image))) return p.image;
+    return '';
+  }
+
   function thumbHTML(p, extra) {
     var c = catOf(p.cat);
     var ico = ICON[(c && c.icon) || 'box'] || ICON.box;
-    var src = (p.image && String(p.image).indexOf('data:') === 0) ? p.image : (p.photo || ('assets/photos/' + p.id + '.jpg'));
+    var src = photoSrc(p);
     return '<span class="thw ' + (extra || '') + '">' +
-      '<span class="ph ' + (extra || '') + '">' + ico + '</span>' +
-      '<img class="thi" src="' + src + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" onerror="this.remove()">' +
+      '<span class="ph ' + (extra || '') + '">' + ico + (src ? '' : '<em class="ph-note">الصورة هتتضاف قريب</em>') + '</span>' +
+      (src ? '<img class="thi" src="' + src + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" onerror="this.remove()">' : '') +
       '</span>';
   }
 
@@ -287,18 +303,18 @@
     var badges = '';
     if (p.used) badges += '<span class="badge used">مستعمل</span>';
     if (low) badges += '<span class="badge low">آخر كمية</span>';
-    var qty = Number(p.qty) || 0;
-    var stock = qty > 0 ? 'متاح ' + nf(qty) + ' قطعة' : 'خلص من المخزن';
-    var acts = '<button class="pcard-buy" data-add="' + p.id + '">اشترِ</button>';
-    if (canInstall(p)) acts = '<a class="pcard-inst-btn" href="#/p/' + p.id + '">تقسيط</a>' + acts;
-    var tag = p.sub ? '<span class="cardtag">' + esc(p.sub) + '</span>' : '';
+    var inst = '';
+    if (canInstall(p)) {
+      var m = monthlyOf(p);
+      if (m) inst = '<a class="pcard-inst" href="#/p/' + p.id + '">أو ' + nf(m) + ' ج.م × ' + nf(p.months) + ' شهر</a>';
+    }
     return '<article class="pcard">' +
-      '<a class="pcard-media" href="#/p/' + p.id + '">' + badges + tag + thumbHTML(p, 'ph-card') + '</a>' +
+      '<a class="pcard-media" href="#/p/' + p.id + '">' + badges + thumbHTML(p, 'ph-card') + '</a>' +
       '<div class="pcard-body">' +
       '<a class="pcard-name" href="#/p/' + p.id + '">' + esc(p.name) + '</a>' +
-      '<div class="pcard-price"><b>' + nf(p.cash) + '</b><span>ج.م كاش</span></div>' +
-      '<div class="pcard-stock">' + stock + '</div>' +
-      '<div class="pcard-acts">' + acts + '</div>' +
+      '<div class="pcard-price"><b>' + nf(p.cash) + '</b><span>ج.م</span></div>' +
+      inst +
+      '<div class="pcard-acts"><button class="pcard-buy" data-add="' + p.id + '">' + ICON.plus + 'ضيف للسلة</button></div>' +
       '</div></article>';
   }
 
@@ -318,7 +334,7 @@
   }
 
   function soonHTML() {
-    return '<div class="empty">' + ICON.box + '<b>قريبًا إن شاء الله</b><small>الأصناف بتتضاف قريب</small></div>';
+    return '<div class="empty">' + ICON.box + '<b>القسم ده لسه فاضي</b><small>هيتضاف قريب إن شاء الله — تابعنا، بنضيف أصناف جديدة كل فترة.</small></div>';
   }
 
   function emptyHTML(title, sub, btnHref, btnText) {
@@ -392,89 +408,63 @@
   }
 
   function renderHome() {
+    var ps = liveProducts();
+    var best = ps.filter(function (p) { return p.bestseller; }).slice(0, 6);
+    var tiles = [
+      { id: 'library', name: 'مكتبة وأدوات', short: 'مكتبة', img: 'assets/photos/p01.jpg' },
+      { id: 'electric', name: 'أجهزة كهربائية', short: 'كهربائية', img: 'assets/photos/p05.jpg' },
+      { id: 'home', name: 'أجهزة منزلية', short: 'منزلية', img: 'assets/photos/p07.jpg' },
+      { id: 'toys', name: 'أطفال وألعاب', short: 'أطفال', img: 'assets/photos/p12.jpg' },
+      { id: 'clothes', name: 'ملابس', short: 'ملابس', img: 'assets/photos/p19.jpg' },
+      { id: 'used', name: 'مستعمل', short: 'مستعمل', img: 'assets/photos/u01.jpg' }
+    ];
     var html = '';
 
-    html += '<section class="hero2"><div class="hero2-in">' +
-      '<div class="hero2-txt">' +
-      '<span class="hero2-eyebrow">مكتبة أونلاين · الباجية</span>' +
-      '<h1>كل اللي بيتك <span class="tl">محتاجه</span> في مكان واحد</h1>' +
-      '<p>أدوات مكتبية وألعاب ومستلزمات مدرسية وأجهزة — أسعار واضحة، وتوصيل لكل المحافظات.</p>' +
-      '<div class="hero2-acts">' +
-      '<a class="btn btn-gold" href="#/c/library">اتفرج على المنتجات</a>' +
-      '<a class="btn btn-line" href="https://wa.me/201019940041" target="_blank" rel="noopener">اطلب على واتساب</a>' +
-      '</div></div>' +
-      '<div class="hero2-visual">' +
-      '<span class="hv-blob hv-blob-a"></span><span class="hv-blob hv-blob-b"></span><span class="hv-glow"></span>' +
-      '<div class="laptop"><div class="lap-screen"><div class="dash">' +
-      '<div class="dash-top"><span class="db-brand"><i></i>الباجي ستور</span>' +
-      '<span class="db-tabs"><b class="on">لوحة</b><b>طلبات</b><b>مخزون</b></span><span class="db-av"></span></div>' +
-      '<div class="dash-main">' +
-      '<div class="dcard"><div class="dc-h"><b>حركة المخزون</b><em>+96%</em></div>' +
-      '<svg class="dc-svg" viewBox="0 0 220 64" preserveAspectRatio="none"><defs><linearGradient id="dcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#009088" stop-opacity=".32"/><stop offset="1" stop-color="#009088" stop-opacity="0"/></linearGradient></defs>' +
-      '<path d="M2 54 L34 47 L66 51 L98 36 L130 30 L162 20 L216 6 L216 64 L2 64 Z" fill="url(#dcg)"/>' +
-      '<path d="M2 54 L34 47 L66 51 L98 36 L130 30 L162 20 L216 6" fill="none" stroke="#009088" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>' +
-      '<div class="dc-bars">' + heroBars() + '</div></div>' +
-      '<div class="dash-side">' +
-      '<div class="dstat"><span class="dsi g">\u25B2</span><b>319</b><em>صنف في المخزن</em></div>' +
-      '<div class="dstat"><span class="dsi t">\u25B2</span><b>27</b><em>محافظة توصيل</em></div>' +
-      '<div class="dstat"><span class="dsi n">\u2713</span><b>100%</b><em>متوفر دلوقتي</em></div>' +
-      '</div></div>' +
-      '</div></div><div class="lap-base"></div></div>' +
-      '<div class="phone"><img src="assets/hero/phone-screen.jpg" alt="صفحة منتج على الموبايل" loading="eager" decoding="async"></div>' +
-      '<img class="hv-prop" src="assets/photos/p01.jpg" alt="أدوات مكتبية" loading="lazy" decoding="async">' +
-      '<span class="hv-bub b1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.5L4 20.5l1.6-4.3A8.5 8.5 0 1 1 21 11.5z"/></svg></span>' +
-      '<span class="hv-bub b2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/></svg></span>' +
-      '<span class="hv-bub b3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg></span>' +
-      '<div class="fcard fc-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>319 صنف في المخزن</div>' +
-      '<div class="fcard fc-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>توصيل لكل المحافظات</div>' +
+    html += '<section class="hhero">' +
+      '<div class="hhero-txt">' +
+      '<span class="hpill">تقسيط لحد 12 شهر</span>' +
+      '<h1>جهّز بيتك من مكان واحد</h1>' +
+      '<p>تلاجة · بوتاجاز · غسالة — كاش أو تقسيط، وتوصيل لكل المحافظات</p>' +
+      '<a class="hhero-btn" href="#/c/devices">اتفرج على الأجهزة</a>' +
       '</div>' +
-      featureChipsHTML() +
-      '</div></section>';
+      '<img class="hhero-img" src="assets/photos/p07.jpg" alt="" loading="eager" decoding="async" onerror="this.style.display=\'none\'">' +
+      '</section>';
 
-    html += '<section class="centerhead"><h2>اختار اللي يناسبك</h2>' +
-      '<span class="chsub">مكتبة · أجهزة · ملابس · مستعمل</span>' +
-      '<p>أربعة أقسام: مكتبة وأدوات، أجهزة، ملابس، ومستعمل — والألعاب والأطفال جوه المكتبة.</p>' +
-      '<div class="acts"><a class="btn btn-gold" href="#/c/library">ابدأ من المكتبة</a>' +
-      '<a class="btn btn-line" href="#/cats">كل الأقسام</a></div></section>';
+    html += '<div class="hhead"><h2>الأقسام</h2><a href="#/cats">شوف الكل ›</a></div>' +
+      '<section class="hcats">' + tiles.map(function (c) {
+        var n = catProducts(c.id).length;
+        return '<a class="hcat" href="#/c/' + c.id + '" title="' + esc(c.name) + ' — ' + nf(n) + ' منتج">' +
+          '<img src="' + c.img + '" alt="' + esc(c.name) + '" loading="lazy" decoding="async" onerror="this.remove()">' +
+          '<b>' + esc(c.short) + '</b></a>';
+      }).join('') + '</section>';
 
-    html += '<section class="sec hsec"><div class="hhead"><h2>الأقسام</h2>' +
-      '<a class="hcount" href="#/cats">كل الأقسام</a></div>' +
-      '<div class="hcats2">' + homeCatsList().map(homeCatCard).join('') + '</div></section>';
+    if (best.length) {
+      html += '<div class="hhead"><h2>الأكثر مبيعاً</h2><a href="#/cats">شوف الكل ›</a></div>' + gridHTML(best);
+    }
+
+    html += '<a class="hused" href="#/c/used">' +
+      '<img src="assets/photos/u01.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()">' +
+      '<span class="hused-t"><b>مستعمل بحالة كويسة</b><span>أجهزة وأدوات مستعملة، كاش فقط، والكمية قطعة واحدة.</span></span>' +
+      '<span class="hused-a">شوف</span></a>';
+
+    html += '<section class="hfeats">' +
+      '<div class="hfeat"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg><b>توصيل لكل مصر</b><span>أرامكس · بوسطة · البريد</span></div>' +
+      '<div class="hfeat"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M2.5 10h19"/></svg><b>كاش أو تقسيط</b><span>لحد 12 شهر</span></div>' +
+      '<div class="hfeat"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 4 3.2 7.6 7.5 9 4.3-1.4 7.5-5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/></svg><b>ضمان مضمون</b><span>على كل جهاز</span></div>' +
+      '</section>';
 
     setView(html);
     setNav('home');
-    bindHome();
-  }
-
-  function bindHome() {
-    var pills = $('#homePills', view);
-    if (!pills) return;
-    /* الفلاتر اتشالت من الرئيسية — المنتجات بقت جوه الأقسام بس */
-    return;
-    pills.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-hcat]');
-      if (!b) return;
-      var cat = b.getAttribute('data-hcat');
-      $$('#homePills .pill', view).forEach(function (x) { x.classList.toggle('on', x === b); });
-      var list = homeListFor(cat);
-      var g = $('#homeGrid', view);
-      if (g) g.innerHTML = list.length ? gridHTML(list) : soonHTML();
-      var t = $('#homeGridTitle', view);
-      if (t) t.textContent = (!cat || cat === 'all') ? 'الأكثر مبيعاً' : catName(cat);
-      var cEl = $('#homeGridCount', view);
-      if (cEl) cEl.textContent = nf(list.length) + ' منتج';
-      if (g) g.scrollIntoView({ block: 'nearest' });
-    });
   }
 
   /* ============ الأقسام ============ */
   function renderCats() {
-    var shown = ['library', 'devices', 'clothes', 'used'];
+    var shown = ['library', 'electric', 'home', 'toys', 'clothes', 'used'];
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / الأقسام</div>' +
       '<h1 class="page-title">أقسام المتجر</h1>' +
-      '<p class="page-sub">أربعة أقسام: مكتبة وأدوات، أجهزة، ملابس، ومستعمل — والألعاب والأطفال جوه المكتبة.</p>';
+      '<p class="page-sub">ستة أقسام: مكتبة وأدوات، أجهزة كهربائية، أجهزة منزلية، أطفال وألعاب، ملابس، ومستعمل.</p>';
     shown.forEach(function (id) {
-      var c = (id === 'devices') ? { id: 'devices', name: 'أجهزة' } : catOf(id);
+      var c = catOf(id);
       if (!c) return;
       var ps = catProducts(id);
       html += '<section class="sec"><div class="sec-head"><h2>' + esc(c.name) + '</h2>' +
@@ -486,10 +476,17 @@
   }
 
   /* ============ قسم ============ */
+  function isToyProduct(p) {
+    return p.cat === 'toys' || p.sub === 'ألعاب وأطفال';
+  }
+
   function catProducts(catId) {
     var ps = liveProducts();
     if (catId === 'devices') {
       return ps.filter(function (p) { return p.cat === 'electric' || p.cat === 'home'; });
+    }
+    if (catId === 'toys') {
+      return ps.filter(isToyProduct);
     }
     return ps.filter(function (p) { return p.cat === catId; });
   }
@@ -508,7 +505,7 @@
     if (sub2) ps = ps.filter(function (p) { return p.sub2 === sub2; });
 
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / <a href="#/cats">الأقسام</a> / ' + esc(title) + '</div>' +
-      '<div class="lhead"><h1 class="page-title">' + esc(title) + '</h1><span class="lcount">' + (ps.length ? nf(ps.length) + ' منتج' : 'قريبًا إن شاء الله') + '</span></div>' +
+      '<div class="lhead"><h1 class="page-title">' + esc(title) + '</h1>' + (ps.length ? '<span class="lcount">' + nf(ps.length) + ' منتج</span>' : '') + '</div>' +
       (catId === 'used' ? '<p class="lnote">مستعمل — كاش فقط، والكمية قطعة واحدة.</p>' : '');
 
     if (catId === 'used' && FB.auth && FB.auth.currentUser) {
@@ -617,7 +614,7 @@
 
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / <a href="#/c/' + p.cat + '">' + esc(catName(p.cat)) + '</a> / ' + esc(p.name) + '</div>' +
       '<div class="pdp">' +
-      '<div class="gal">' + thumbHTML(p, 'ph-lg') + '</div>' +
+      '<div class="gal' + (photoSrc(p) ? '' : ' gal-empty') + '">' + thumbHTML(p, 'ph-lg') + '</div>' +
       '<div class="pdp-info">' +
       '<div class="pdp-head"><h1>' + esc(p.name) + '</h1><div class="pdp-meta">' + tags + '</div></div>' +
       priceBlock + optsHTML +
