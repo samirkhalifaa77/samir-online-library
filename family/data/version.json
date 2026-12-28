@@ -1,9 +1,9 @@
 {
-  "versionCode": 92,
-  "versionName": "3.71",
+  "versionCode": 93,
+  "versionName": "3.72",
   "apk": "https://samirkhalifaa77.github.io/samir-online-library/family/data/family-accounts.apk",
   "size": 1092226,
-  "sha256": "c45ca1d76cad4817f0e8453aa062bc910b860a0a0d663817ad53fee36159d336",
+  "sha256": "e9a90acf6f07c92f1dc4022aeb004630e2bec3c8323c9a22127fea2ec27503d9",
   "date": "2026-12-28",
-  "notes": "تحديث 3.71 — كشف الحساب من زرار PDF للحساب المفتوح، وشيت الخيارات فوق كل الشاشات."
+  "notes": "تحديث 3.72"
 }
