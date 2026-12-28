@@ -1,9 +1,9 @@
 {
-  "versionCode": 167,
-  "versionName": "4.45",
-  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.45/maktaba-online.apk",
+  "versionCode": 168,
+  "versionName": "4.46",
+  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.46/maktaba-online.apk",
   "size": 853645,
-  "sha256": "097650e7bf3ae842aab0636a2103fb6158cc7839e7be46c3c8a86c1ee8bca114",
+  "sha256": "d7ac9ca2d3cf5a400e205710b5ae34f4ade23f9ee7c86e522f4f48b66373d6b3",
   "date": "2026-12-28",
-  "notes": "تحديث تطبيق الأقساط 4.45 — إزالة مخزن المنتجات القديم."
+  "notes": "تحديث تطبيق الأقساط 4.46 — إزالة بلاطة الموردين من الرئيسية."
 }
