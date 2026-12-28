@@ -1,9 +1,9 @@
 {
-  "versionCode": 186,
-  "versionName": "4.64",
+  "versionCode": 187,
+  "versionName": "4.65",
   "apk": "https://samirkhalifaa77.github.io/samir-online-library/maktaba-online.apk",
-  "size": 865933,
-  "sha256": "b6039ae4f18c1b025364d27cc16d9525b0e6ded87eac81697e9550420370a249",
+  "size": 870036,
+  "sha256": "f71b340b1d6b44f98a745a756b0ddd4593a26c0ab44473da200a0e3ee33977a4",
   "date": "2026-12-28",
-  "notes": "تحديث تطبيق الأقساط 4.64 — تصحيح خانة أقساط الأهلي وفاليو بمعيار الإجمالي."
+  "notes": "تحديث تطبيق الأقساط 4.65 — إعادة العقدين المحذوفين بنفس تفاصيلهما في خانة أقساط الأهلي وفاليو."
 }
