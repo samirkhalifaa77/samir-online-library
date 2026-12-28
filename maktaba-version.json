@@ -1,9 +1,9 @@
 {
-  "versionCode": 181,
-  "versionName": "4.59",
+  "versionCode": 183,
+  "versionName": "4.61",
   "apk": "https://samirkhalifaa77.github.io/samir-online-library/maktaba-online.apk",
-  "size": 865940,
-  "sha256": "e6bd2f076b3be57d48c4b51f01ec636b605efdcfa0bf56e13d72e0e546a4a059",
+  "size": 865933,
+  "sha256": "663017de7934b376d4f191addae9447469244108e715f300b188b3a3ee25bab9",
   "date": "2026-12-28",
-  "notes": "تحديث تطبيق الأقساط 4.59 — إصلاح ظهور العقود الأربعة، جرس تنبيهات، وملخص شهري بأربع سطور."
+  "notes": "تحديث تطبيق الأقساط 4.61 — تصحيح خانة أقساط الأهلي وفاليو."
 }
