@@ -1,9 +1,9 @@
 {
-  "versionCode": 161,
-  "versionName": "4.39",
-  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.39/maktaba-online.apk",
-  "size": 853652,
-  "sha256": "1d6c8ff5321036993da56dfe6501504759622ae9329bfd8606c98a2dbf5967b5",
+  "versionCode": 162,
+  "versionName": "4.40",
+  "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/download/v4.40/maktaba-online.apk",
+  "size": 849554,
+  "sha256": "b3c443de3ac3bdc463eddb14263cb1d91b9912c1bb747a520b357a2bda1ee738",
   "date": "2026-12-28",
-  "notes": "تحديث تطبيق الأقساط 4.39 — إصلاح زر الرجوع."
+  "notes": "تحديث تطبيق الأقساط 4.40 — إصلاح زر الرجوع."
 }
