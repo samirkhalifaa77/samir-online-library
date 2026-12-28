@@ -1,9 +1,9 @@
 {
-  "versionCode": 89,
-  "versionName": "3.68",
+  "versionCode": 90,
+  "versionName": "3.69",
   "apk": "https://samirkhalifaa77.github.io/samir-online-library/family/data/family-accounts.apk",
   "size": 1096322,
-  "sha256": "be7c0d313916622381dc7a7eec0f8ba12e824bed328da5caac8b9377b9d415ac",
+  "sha256": "01cd635818bb2f91d1d1cd32f1f30a8ce6136a4a647a2ce4de5324283c4d3e53",
   "date": "2026-12-28",
-  "notes": "تحديث 3.68 — إصلاح إعادة رسم شاشة المتأخرات، وعمود «عدد» قبل كل شهر."
+  "notes": "تحديث 3.69 — توزيع الدفعات على الشهور حسب بيانها، ترتيب الحركات بالتاريخ، وتحذير الدفعة الزيادة."
 }
