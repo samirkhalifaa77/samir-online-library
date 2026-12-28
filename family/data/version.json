@@ -1,9 +1,9 @@
 {
-  "versionCode": 88,
-  "versionName": "3.67",
+  "versionCode": 89,
+  "versionName": "3.68",
   "apk": "https://samirkhalifaa77.github.io/samir-online-library/family/data/family-accounts.apk",
   "size": 1096322,
-  "sha256": "03091aeedb118820c909e588490bb210c85fcea21b47fac2f1b745f3efd3d63a",
+  "sha256": "be7c0d313916622381dc7a7eec0f8ba12e824bed328da5caac8b9377b9d415ac",
   "date": "2026-12-28",
-  "notes": "تحديث 3.67 — إصلاح إعادة رسم شاشة المتأخرات بعد إضافة أو حذف حركة."
+  "notes": "تحديث 3.68 — إصلاح إعادة رسم شاشة المتأخرات، وعمود «عدد» قبل كل شهر."
 }
