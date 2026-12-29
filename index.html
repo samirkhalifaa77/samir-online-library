@@ -1767,6 +1767,25 @@ input[type=radio]{accent-color:#1B2B45 !important}
         try { window.open(u, "_blank"); } catch (e) {}
       }
       /* 3.73: نص كشف العميل اللي بيتبعت واتساب / SMS */
+      /* 4.73: العقد ممكن يكون في الأقساط أو في خانة الأهلي وفاليو */
+      function instAnyById(id) {
+        var c = (S.installments || []).find(function (x) { return x && x.id === id; });
+        if (c) return c;
+        return (S.samia || []).find(function (x) { return x && x.id === id; }) || null;
+      }
+      /* 4.73: شيت معاينة رسالة التذكير — SMS أو واتساب */
+      function remindSheet471(title, msg, phone) {
+        U.remindSend = { msg: msg, phone: phone || "" };
+        U.modal = {
+          title: title,
+          body: '<div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">النص اللي هيتبعت:</div>' +
+            '<div style="white-space:pre-wrap;font-size:12.5px;line-height:1.9;background:#0F172A;color:#E5E7EB;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px">' + esc(msg) + '</div>' +
+            '<div class="row"><button class="btn btn-navy" style="flex:1" onclick="A.remindSend(\'sms\')">📱 SMS</button>' +
+            '<button class="btn btn-green" style="flex:1" onclick="A.remindSend(\'wa\')">💬 واتساب</button></div>' +
+            '<button class="btn btn-ghost" style="width:100%;margin-top:6px" onclick="A.closeModal()">إغلاق</button>'
+        };
+        renderModal();
+      }
       /* 4.72: نص رسالة التذكير — واحد للـSMS والواتساب */
       function instRemindMsg(c) {
         if (!c) return "";
@@ -1777,6 +1796,8 @@ input[type=radio]{accent-color:#1B2B45 !important}
         try {
           var w = ncWalk(c);
           if (w) { if (w.remaining != null) rem = r2(w.remaining); if (w.nextDue) due = w.nextDue; }
+          /* 4.73: عقد الخانة — نفس تاريخ الاستحقاق اللي على الكارت */
+          if (samiaById(c.id) && w) { var _od = samiaOwedDue(w); if (_od) due = samiaPayDue(_od); }
         } catch (e) {}
         var qty = Number(c.qty) > 1 ? (" × " + c.qty) : "";
         return "السلام عليكم أ/ " + (c.buyer || "") + "\n" +
@@ -4555,6 +4576,10 @@ window.addEventListener("hashchange", queueBack);
             { cls: "btn-blue", label: "📋 التفاصيل", short: "التفاصيل", onclick: "A.custStatement('" + String(g.buyer || "").replace(/'/g, "\\'") + "')" },
             { cls: "btn-gold", label: "💬 واتساب", short: "واتساب", onclick: "A.waGroupInst('" + g.items[0].id + "')" }
           ])) +
+          /* 4.73: زرار SMS في صف لوحده تحت — الزراير القديمة زي ما هي */
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
+            cardTextBtn("btn-navy", "📱 SMS", "A.smsGroupInst('" + g.items[0].id + "')", true) +
+          '</div>' +
           cardIconRow([
             { icon: "edit", label: "تعديل", onclick: "A.instPick('" + g.items[0].id + "','edit')" },
             { icon: "print", label: "طباعة", onclick: "A.instPick('" + g.items[0].id + "','print')" },
@@ -5339,6 +5364,14 @@ window.addEventListener("hashchange", queueBack);
                 (c.manual ? '<button class="btn btn-sm btn-ghost" onclick="A.openCustModal(\'' + c.id + '\')">✏️</button>' : '') +
                 (c.manual ? '<button class="btn btn-sm btn-red" onclick="A.delCustomer(\'' + c.id + '\')">🗑️</button>' : '') +
               '</div>' +
+              (function () {
+                var _fc = (S.installments || []).filter(function (x) { return custKey(x.buyer) === custKey(c.name); })[0];
+                if (!_fc) return '';
+                return '<div class="row" style="margin-top:6px">' +
+                  '<button class="btn btn-sm btn-navy" style="flex:1" onclick="A.smsGroupInst(\'' + _fc.id + '\')">📱 SMS</button>' +
+                  '<button class="btn btn-sm btn-gold" style="flex:1" onclick="A.waGroupInst(\'' + _fc.id + '\')">💬 واتساب</button>' +
+                '</div>';
+              })() +
             '</div>';
           }).join(""));
       }
@@ -6850,6 +6883,11 @@ window.addEventListener("hashchange", queueBack);
             { cls: "btn-blue", label: "📋 التفاصيل", short: "التفاصيل", onclick: "A.viewSamia('" + c.id + "')" },
             { cls: "btn-navy", label: "↩️ شيل من الخانة", short: "شيل", onclick: "A.samiaOut('" + c.id + "')" }
           ]) +
+          /* 4.73: صف جديد تحت الزراير القديمة — من غير أي تغيير في مقاسها */
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
+            cardTextBtn("btn-navy", "📱 SMS", "A.remindInst('" + c.id + "')", false) +
+            cardTextBtn("btn-gold", "💬 واتساب", "A.waInst('" + c.id + "')", false) +
+          '</div>' +
           cardIconRow([
             { icon: "edit", label: "تعديل", onclick: "A.openSamia('" + c.id + "')" },
             { icon: "print", label: "كشف", onclick: "A.sharePrint('samia','" + c.id + "')" },
@@ -10267,35 +10305,43 @@ window.addEventListener("hashchange", queueBack);
         },
         /* 4.72: تذكير العميل — نفس النص للـSMS والواتساب، مع معاينة قبل الإرسال */
         remindInst: function (id) {
-          var c = S.installments.find(function (x) { return x.id === id; });
+          var c = instAnyById(id);
           if (!c) return;
-          var msg = instRemindMsg(c);
-          U.modal = {
-            title: "📩 تذكير — " + esc(c.buyer),
-            body: '<div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">النص اللي هيتبعت:</div>' +
-              '<div style="white-space:pre-wrap;font-size:12.5px;line-height:1.9;background:#0F172A;color:#E5E7EB;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px">' + esc(msg) + '</div>' +
-              '<div class="row"><button class="btn btn-navy" style="flex:1" onclick="A.remindSms(\'' + c.id + '\')">📱 SMS</button>' +
-              '<button class="btn btn-green" style="flex:1" onclick="A.remindWa(\'' + c.id + '\')">💬 واتساب</button></div>' +
-              '<button class="btn btn-ghost" style="width:100%;margin-top:6px" onclick="A.closeModal()">إغلاق</button>'
-          };
-          renderModal();
+          remindSheet471("📩 تذكير — " + (c.buyer || ""), instRemindMsg(c), c.phone);
+        },
+        /* 4.73: نفس الشيت لكارت العميل اللي عليه أصناف كتير */
+        remindGroup: function (anyId) {
+          var c0 = S.installments.find(function (x) { return x.id === anyId; });
+          if (!c0) return;
+          var key = custKey(c0.buyer);
+          var list = S.installments.filter(function (x) { return custKey(x.buyer) === key; });
+          if (list.length === 1) { remindSheet471("📩 تذكير — " + (c0.buyer || ""), instRemindMsg(list[0]), c0.phone); return; }
+          remindSheet471("📩 تذكير — " + (c0.buyer || ""), groupInstMsg(c0), c0.phone);
+        },
+        remindSend: function (kind) {
+          var d = U.remindSend || null;
+          if (!d) return;
+          var digits = String(d.phone || "").replace(/[^\d+]/g, "");
+          if (!digits) { toast("مفيش رقم تليفون على العميل"); return; }
+          if (kind === "sms") openExt("sms:" + digits + "?body=" + encodeURIComponent(toEnDigits(d.msg)));
+          else openWA(d.phone, d.msg);
         },
         remindSms: function (id) {
-          var c = S.installments.find(function (x) { return x.id === id; });
+          var c = instAnyById(id);
           if (!c) return;
           var digits = String(c.phone || "").replace(/[^\d+]/g, "");
           if (!digits) { toast("مفيش رقم تليفون على العقد"); return; }
           openExt("sms:" + digits + "?body=" + encodeURIComponent(toEnDigits(instRemindMsg(c))));
         },
         remindWa: function (id) {
-          var c = S.installments.find(function (x) { return x.id === id; });
+          var c = instAnyById(id);
           if (!c) return;
           var digits = String(c.phone || "").replace(/[^\d+]/g, "");
           if (!digits) { toast("مفيش رقم تليفون على العقد"); return; }
           openWA(c.phone, instRemindMsg(c));
         },
         waInst: function (id) {
-          var c = S.installments.find(function (x) { return x.id === id; });
+          var c = instAnyById(id);
           if (!c) return;
           var rem = r2(Math.max(0, (Number(c.totalInstallment) || 0) - (Number(c.paidTotal) || 0)));
           var msg = "السلام عليكم أ/ " + c.buyer + "\nتذكير من " + S.settings.libName + "\nالسلعة: " + c.item + (Number(c.qty) > 1 ? " × " + c.qty : "") + "\nالقسط الشهري: " + fn(c.monthly) + " ج.م\nالمتبقي: " + fn(rem) + " ج.م\nموعد الاستحقاق: " + (c.nextDue || "-");
@@ -15420,12 +15466,9 @@ window.addEventListener("hashchange", queueBack);
         if (mode === "del") return A.delInst(id);
       };
       /* 4.01: واتساب لكارت العميل اللي عليه أصناف كتير — رسالة واحدة فيها كل الأصناف */
-      window.A.waGroupInst = function (anyId) {
-        var c0 = S.installments.find(function (x) { return x.id === anyId; });
-        if (!c0) return;
+      function groupInstMsg(c0) {
         var key = custKey(c0.buyer);
         var list = S.installments.filter(function (x) { return custKey(x.buyer) === key; });
-        if (list.length === 1) return A.waInst(list[0].id);
         var tot = 0, paid = 0, rem = 0, monthly = 0, nextDue = "";
         var lines = list.map(function (c) {
           var t = Number(c.totalInstallment) || 0, p = Number(c.paidTotal) || 0;
@@ -15435,11 +15478,21 @@ window.addEventListener("hashchange", queueBack);
           if (r > 0 && w.nextDue && (!nextDue || w.nextDue < nextDue)) nextDue = w.nextDue;
           return "• " + c.item + " — متبقي " + fn(r) + " ج.م";
         });
-        var msg = "السلام عليكم أ/ " + c0.buyer + "\nكشف أقساط من " + S.settings.libName + "\n" + lines.join("\n") +
+        return "السلام عليكم أ/ " + c0.buyer + "\nكشف أقساط من " + S.settings.libName + "\n" + lines.join("\n") +
           "\nالإجمالي: " + fn(r2(tot)) + " ج.م • المدفوع: " + fn(r2(paid)) + " ج.م • المتبقي: " + fn(r2(rem)) + " ج.م" +
-          "\nالقسط الشهري: " + fn(r2(monthly)) + " ج.م\nموعد الاستحقاق: " + (nextDue || "-");
-        openWA(c0.phone, msg);
+          "\nالقسط الشهري: " + fn(r2(monthly)) + " ج.م\nموعد الاستحقاق: " + (nextDue || "-") +
+          "\n\nبرجاء السداد قبل انتهاء الموعد حتى لا نضطر لاتخاذ الإجراءات القانونية.";
+      }
+      window.A.waGroupInst = function (anyId) {
+        var c0 = S.installments.find(function (x) { return x.id === anyId; });
+        if (!c0) return;
+        var key = custKey(c0.buyer);
+        var list = S.installments.filter(function (x) { return custKey(x.buyer) === key; });
+        if (list.length === 1) return A.waInst(list[0].id);
+        openWA(c0.phone, groupInstMsg(c0));
       };
+      /* 4.73: نفس رسالة كارت العميل بالـSMS (بشيت معاينة) */
+      window.A.smsGroupInst = function (anyId) { A.remindGroup(anyId); };
       /* 4.00: تحصيل أقساط الشهر لكل أصناف العميل في حركة واحدة + سطر واحد في الكشف */
       window.A.payGroupInst = function (anyId) {
         var c0 = S.installments.find(function (x) { return x.id === anyId; });
@@ -16096,7 +16149,7 @@ window.addEventListener("hashchange", queueBack);
 /* ===== تحديث التطبيق ===== */
 (function () {
   window.A = window.A || {};
-  var VCODE = 194, VNAME = "4.72";
+  var VCODE = 195, VNAME = "4.73";
   window.APP_VER_CODE = VCODE;
   window.APP_VER_NAME = VNAME;
   var META = "https://samirkhalifaa77.github.io/samir-online-library/version.json";
