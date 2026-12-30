@@ -3035,10 +3035,10 @@ window.addEventListener("hashchange", queueBack);
         modalEntryOn();
         root.innerHTML = toEnDigits(
           '<div class="modal-bg" onclick="if(event.target===this)A.closeModal()">' +
-            '<div class="modal-box">' +
+            '<div class="modal-box' + (U.modal.cls ? " " + U.modal.cls : "") + '">' +
               '<div class="modal-hdr">' +
                 '<div class="modal-title">' + U.modal.title + '</div>' +
-                '<button class="btn btn-sm btn-ghost" onclick="A.closeModal()">✕ إغلاق</button>' +
+                (U.modal.noClose ? "" : '<button class="btn btn-sm btn-ghost" onclick="A.closeModal()">✕ إغلاق</button>') +
               '</div>' +
               U.modal.body +
             '</div>' +
@@ -3443,20 +3443,24 @@ window.addEventListener("hashchange", queueBack);
         if (!a) return subBar(esc(sec.name)) + '<div class="card" style="text-align:center;padding:20px">الحساب مش موجود</div>';
         var st = accStat(a);
         var bal = 0;
+        /* 4.77: أعمدة الكشف زي المرجع — التاريخ | البيان | عليه | له | الرصيد، والمبلغ في عموده من غير سالب */
         var _accRows = secMovesSorted(a).map(function (m) {
-          bal = r2(bal + (m.type === "in" ? 1 : -1) * (Number(m.amount) || 0));
+          var _isFor = m.type === "in";
+          var _amt = Math.abs(Number(m.amount) || 0);
+          bal = r2(bal + (_isFor ? 1 : -1) * _amt);
           return '<tr style="cursor:pointer" onclick="A.moveEdit(\'' + a.id + '\',\'' + m.id + '\')">' +
-            '<td style="white-space:nowrap">' + esc(m.date || "-") + '</td>' +
-            '<td>' + esc(m.note || (m.type === "in" ? "إضافة" : "خصم")) + '</td>' +
-            '<td class="' + (m.type === "in" ? "c-green" : "c-red") + '"><strong>' + (m.type === "in" ? "+" : "−") + fn(m.amount) + '</strong></td>' +
-            '<td><strong style="color:' + (bal > 0 ? "#059669" : bal < 0 ? "#DC2626" : "inherit") + '">' + fn(Math.abs(bal)) + '</strong></td>' +
-            '<td style="white-space:nowrap">' +
+            '<td class="acc-date" style="white-space:nowrap">' + esc(m.date || "-") + '</td>' +
+            '<td class="acc-note">' + esc(m.note || (m.type === "in" ? "إضافة" : "خصم")) + '</td>' +
+            '<td class="acc-on">' + (_isFor ? '' : '<strong style="color:#DC2626 !important">' + fn(_amt) + '</strong>') + '</td>' +
+            '<td class="acc-for">' + (_isFor ? '<strong style="color:#059669 !important">' + fn(_amt) + '</strong>' : '') + '</td>' +
+            '<td class="acc-bal"><strong style="color:' + (bal > 0 ? "#059669" : bal < 0 ? "#DC2626" : "inherit") + '">' + fn(Math.abs(bal)) + '</strong></td>' +
+            '<td class="acc-act" style="white-space:nowrap">' +
               '<button class="btn btn-sm btn-navy" onclick="event.stopPropagation();A.moveEdit(\'' + a.id + '\',\'' + m.id + '\')">✏️</button>' +
               '<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();A.moveDel(\'' + a.id + '\',\'' + m.id + '\')">✕</button>' +
             '</td>' +
           '</tr>';
         });
-        var rows = _accRows.slice().reverse().join("") || '<tr><td colspan="5" style="text-align:center;color:var(--muted)">مفيش حركات — اضغط «إضافة» أو «خصم»</td></tr>';
+        var rows = _accRows.slice().reverse().join("") || '<tr><td colspan="6" style="text-align:center;color:var(--muted)">مفيش حركات — اضغط «إضافة» أو «خصم»</td></tr>';
         return subBar(esc(a.name)) +
           '<div class="grid2" style="margin-bottom:8px">' +
             accKpi("له", fn(st.in) + " ج.م", "c-green", "") +
@@ -3467,15 +3471,33 @@ window.addEventListener("hashchange", queueBack);
             '<div class="kv ' + (st.bal >= 0 ? "c-green" : "c-red") + '" style="font-size:22px">' + fn(Math.abs(st.bal)) + ' ج.م</div>' +
           '</div>' +
           '<div class="row" style="margin-bottom:8px;gap:6px">' +
-            '<button class="btn btn-green" style="flex:1" onclick="A.moveModal(\'' + a.id + '\',\'in\')">➕ إضافة</button>' +
-            '<button class="btn btn-gold" style="flex:1" onclick="A.moveModal(\'' + a.id + '\',\'out\')">➖ خصم</button>' +
+            '<button class="btn btn-green mv-le" style="flex:1" onclick="A.moveModal(\'' + a.id + '\',\'in\')">➕ له</button>' +
+            '<button class="btn btn-red mv-on" style="flex:1" onclick="A.moveModal(\'' + a.id + '\',\'out\')">➖ عليه</button>' +
           '</div>' +
           '<div class="row" style="margin-bottom:8px;gap:6px">' +
             '<button class="btn btn-navy" style="flex:1" onclick="A.sharePrint(\'accacc\',\'' + sec.id + '|' + a.id + '\')">📤 مشاركة / طباعة</button>' +
             '<button class="btn btn-ghost" onclick="A.accEdit(\'' + a.id + '\')">✏️ تعديل</button>' +
             '<button class="btn btn-red" onclick="A.accDel(\'' + a.id + '\')">🗑️</button>' +
           '</div>' +
-          '<div class="tbl-wrap card" style="padding:0"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الرصيد</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+          '<div class="tbl-wrap card acc-tbl" style="padding:0"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>عليه</th><th>له</th><th>الرصيد</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+          '<style>' +
+            '.acc-tbl table{width:100%;table-layout:fixed;font-size:10px}' +
+            '.acc-tbl th,.acc-tbl td{padding:6px 2px;text-align:center;vertical-align:middle;line-height:1.25}' +
+            '.acc-tbl th:nth-child(1),.acc-tbl td:nth-child(1){width:52px}' +
+            '.acc-tbl th:nth-child(3),.acc-tbl td:nth-child(3){width:46px}' +
+            '.acc-tbl th:nth-child(4),.acc-tbl td:nth-child(4){width:46px}' +
+            '.acc-tbl th:nth-child(5),.acc-tbl td:nth-child(5){width:52px}' +
+            '.acc-tbl th:nth-child(6),.acc-tbl td:nth-child(6){width:56px}' +
+            '.acc-tbl td.acc-note{text-align:right;font-size:10px;overflow-wrap:anywhere;white-space:normal}' +
+            '.acc-tbl td.acc-date{font-size:9.5px;white-space:nowrap}' +
+            '.acc-tbl td.acc-on strong{color:#DC2626!important}' +
+            '.acc-tbl td.acc-for strong{color:#059669!important}' +
+            '.acc-tbl td.acc-act{white-space:nowrap;padding:4px 1px}' +
+            '.acc-tbl td.acc-act .btn{min-width:0!important;min-height:0!important;width:26px!important;height:26px!important;padding:0!important;border-radius:8px!important;font-size:10px!important;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}' +
+            '.acc-tbl td.acc-act .btn + .btn{margin-right:2px}' +
+            '#app .mv-le{background:#059669!important;border:1px solid #059669!important;color:#fff!important}' +
+            '#app .mv-on{background:#DC2626!important;border:1px solid #DC2626!important;color:#fff!important}' +
+          '</style>';
       }
 
       function vHome() {
@@ -14897,19 +14919,118 @@ window.addEventListener("hashchange", queueBack);
         go("accsec");
         toast("اتحذف");
       };
+      /* 4.78: نافذة «عملية جديدة» بشكل المرجع — صندوق / شخص ورصيده / مبلغ / بيان / أزرار عليه وله */
+      var MV_STYLE = '<style>' +
+        '#modal-root .modal-box.mv-modal{padding:12px}' +
+        '#modal-root .modal-box.mv-modal .modal-hdr{background:#C9A227 !important;border-bottom:0 !important;border-radius:12px;padding:6px 8px;margin:0 0 10px}' +
+        '#modal-root .modal-box.mv-modal .modal-hdr *{color:#0F172A !important}' +
+        '#modal-root .mv-hdr{display:flex;align-items:center;gap:6px;width:100%}' +
+        '#modal-root .modal-box.mv-modal .mv-ttl{flex:1;text-align:center;font-weight:900;font-size:14px;color:#0F172A !important}' +
+        '#modal-root .modal-box.mv-modal .mv-cur{font-size:11px;font-weight:800;white-space:nowrap;color:#0F172A !important}' +
+        '#modal-root .mv-date{width:86px;padding:3px 4px;border-radius:8px;border:1px solid rgba(15,23,42,.25);background:#FFFFFF !important;color:#0F172A !important;font-size:11px;font-weight:800;text-align:center}' +
+        '#modal-root .mv-row{display:flex;align-items:center;gap:6px;margin-bottom:8px}' +
+        '#modal-root .mv-pcol{flex:1;min-width:0}' +
+        '#modal-root .mv-ico{flex:0 0 34px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:#FDF6E3 !important;border:1px solid rgba(201,162,39,.65);font-size:15px}' +
+        '#modal-root .mv-in{flex:1;width:100%;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF !important;color:#0F172A !important;font-size:13px;font-weight:800;text-align:center}' +
+        '#modal-root .modal-box.mv-modal #mv-bal .mv-dir{font-size:10.5px;font-weight:800;color:#64748B !important}' +
+        '#modal-root .modal-box.mv-modal #mv-bal{margin-top:5px;text-align:center;font-size:12.5px;font-weight:900;color:#DC2626 !important}' +
+        '#modal-root .mv-acts{display:flex;align-items:center;gap:6px;margin-top:12px}' +
+        '#modal-root .mv-acts .btn{flex:1;min-height:42px;border-radius:10px;font-size:13px;font-weight:900;padding:0 4px}' +
+        '#modal-root .modal-box.mv-modal .mv-acts .btn.mv-on{background:#FFFFFF !important;border:1.5px solid #DC2626 !important;color:#DC2626 !important}' +
+        '#modal-root .modal-box.mv-modal .mv-acts .btn.mv-le{background:#FFFFFF !important;border:1.5px solid #059669 !important;color:#059669 !important}' +
+        '#modal-root .modal-box.mv-modal .mv-acts .btn.mv-cancel{background:#FFFFFF !important;border:1.5px solid #CBD5E1 !important;color:#0F172A !important}' +
+        '#modal-root .modal-box.mv-modal .mv-acts .btn.mv-more{flex:0 0 auto !important;background:#FFFFFF !important;border:1.5px solid #CBD5E1 !important;color:#0F172A !important;font-size:11.5px !important;padding:0 8px !important}' +
+        '#modal-root .modal-box.mv-modal #mv-extra{margin-top:10px;padding:8px 10px;border-radius:10px;background:#F4F6FB !important;border:1px solid #DDE3EA;font-size:12px;line-height:1.9;color:#0F172A !important}' +
+        '#modal-root .modal-box.mv-modal #mv-extra .mv-g{color:#059669 !important}' +
+        '#modal-root .modal-box.mv-modal #mv-extra .mv-r{color:#DC2626 !important}' +
+        '</style>';
       window.A.moveModal = function (accId, type) {
+        var sec = secById(U.secId);
+        var accs = (sec && sec.accounts) || [];
+        if (!accs.length) { toast("مفيش حسابات — اعمل حساب جديد الأول"); return; }
+        var opts = accs.map(function (x) {
+          return '<option value="' + x.id + '"' + (x.id === accId ? " selected" : "") + '>' + esc(x.name) + '</option>';
+        }).join("");
+        var _d = vaultAccs().filter(function (a) { return a.def; })[0] || vaultAccs()[0] || {};
         U.modal = {
-          title: type === "in" ? "➕ إضافة للحساب" : "➖ خصم من الحساب",
-          body: '<form onsubmit="A.subMove(event,\'' + accId + '\',\'' + type + '\')">' +
-            '<div class="grid2">' +
-              '<div class="field"><label class="lbl">المبلغ *</label><input id="mv-a" type="text" inputmode="decimal" step="0.5" required></div>' +
-              dateField("mv-d", todayISO(), "التاريخ") +
+          cls: "mv-modal",
+          noClose: true,
+          title: '<div class="mv-hdr">' +
+                   '<input id="mv-d" class="mv-date" type="text" inputmode="numeric" autocomplete="off" value="' + todayISO() + '" onblur="A.dateFix(\'mv-d\')">' +
+                   '<div class="mv-ttl">عملية جديدة</div>' +
+                   '<div class="mv-cur">جنيه مصري</div>' +
+                 '</div>',
+          body: '<div class="mv-body">' +
+            '<div class="mv-row"><select id="mv-box" class="mv-in">' + vaultOpts(_d.k || "cash") + '</select><div class="mv-ico">🗄️</div></div>' +
+            '<div class="mv-row"><div class="mv-pcol"><select id="mv-acc" class="mv-in" onchange="A.mvBal()">' + opts + '</select><div id="mv-bal" class="mv-bal"></div></div><div class="mv-ico">👤</div></div>' +
+            '<div class="mv-row"><input id="mv-a" class="mv-in" type="text" inputmode="decimal" placeholder="المبلغ" oninput="A.mvPrev()"><div class="mv-ico">🔢</div></div>' +
+            '<div class="mv-row"><input id="mv-n" class="mv-in" placeholder="البيان"><div class="mv-ico">📝</div></div>' +
+            '<div class="mv-acts">' +
+              '<button type="button" class="btn mv-on" onclick="A.subMove2(\'out\')">عليه</button>' +
+              '<button type="button" class="btn mv-le" onclick="A.subMove2(\'in\')">له</button>' +
+              '<button type="button" class="btn mv-cancel" onclick="A.closeModal()">إلغاء</button>' +
+              '<button type="button" class="btn mv-more" onclick="A.mvMore()">المزيد <span class="mv-caret">⌄</span></button>' +
             '</div>' +
-            '<div class="field"><label class="lbl">البيان</label><input id="mv-n" placeholder="' + (type === "in" ? "مثال: إضافة رصيد" : "مثال: خصم قسط") + '"></div>' +
-            '<button class="btn btn-green" style="width:100%">💾 حفظ</button>' +
-          '</form>'
+            '<div id="mv-extra" class="mv-extra" style="display:none"></div>' +
+            MV_STYLE +
+          '</div>'
         };
         renderModal();
+        try { A.mvBal(); } catch (e) {}
+      };
+      window.A.mvBal = function () {
+        var sec = secById(U.secId);
+        var sel = document.getElementById("mv-acc");
+        var el = document.getElementById("mv-bal");
+        if (!sel || !el || !sec) return;
+        var a = (sec.accounts || []).filter(function (x) { return x.id === sel.value; })[0];
+        if (!a) { el.innerHTML = ""; return; }
+        var _b = accStat(a).bal;
+        el.innerHTML = fn(Math.abs(_b)) + ' <span class="mv-dir">' + (_b > 0 ? "له" : _b < 0 ? "عليه" : "") + '</span>';
+        A.mvPrev();
+      };
+      window.A.mvPrev = function () {
+        var el = document.getElementById("mv-extra");
+        if (!el || el.style.display === "none") return;
+        var sec = secById(U.secId);
+        var sel = document.getElementById("mv-acc");
+        var a = sec ? (sec.accounts || []).filter(function (x) { return x.id === (sel ? sel.value : ""); })[0] : null;
+        if (!a) { el.innerHTML = ""; return; }
+        var bal = accStat(a).bal;
+        var amt = num((document.getElementById("mv-a") || {}).value || "");
+        el.innerHTML = '<div>الرصيد الحالي: <strong>' + fn(Math.abs(bal)) + ' ' + (bal > 0 ? "له" : bal < 0 ? "عليه" : "") + '</strong></div>' +
+          '<div>بعد «له»: <strong class="mv-g">' + fn(Math.abs(bal + amt)) + ' ' + (bal + amt > 0 ? "له" : bal + amt < 0 ? "عليه" : "") + '</strong></div>' +
+          '<div>بعد «عليه»: <strong class="mv-r">' + fn(Math.abs(bal - amt)) + ' ' + (bal - amt > 0 ? "له" : bal - amt < 0 ? "عليه" : "") + '</strong></div>';
+      };
+      window.A.mvMore = function () {
+        var el = document.getElementById("mv-extra");
+        if (!el) return;
+        var open = el.style.display !== "none";
+        el.style.display = open ? "none" : "block";
+        var c = document.querySelector("#modal-root .mv-more .mv-caret");
+        if (c) c.textContent = open ? "⌄" : "⌃";
+        if (!open) A.mvPrev();
+      };
+      window.A.subMove2 = function (type) {
+        var sec = secById(U.secId);
+        if (!sec) return;
+        var sel = document.getElementById("mv-acc");
+        var a = (sec.accounts || []).filter(function (x) { return x.id === (sel ? sel.value : ""); })[0];
+        if (!a) { toast("اختار الشخص"); return; }
+        var amt = num((document.getElementById("mv-a") || {}).value || "");
+        var date = readDate("mv-d", "التاريخ", true);
+        if (date === null) return;
+        if (!date) date = todayISO();
+        var note = ((document.getElementById("mv-n") || {}).value || "").trim();
+        if (amt <= 0) { toast("اكتب المبلغ"); return; }
+        var box = (document.getElementById("mv-box") || {}).value || "";
+        a.moves = a.moves || [];
+        a.moves.push({ id: uid(), date: date, type: type, amount: amt, note: note || (type === "in" ? "إضافة" : "خصم"), box: box });
+        U.modal = null;
+        U.secId = sec.id; U.accId = a.id;   /* الشاشة تتبع الشخص اللي اتسجل عليه */
+        save("أقسام الحسابات", (type === "in" ? "له " : "عليه ") + fn(amt) + " — " + a.name);
+        render();
+        toast("تم الحفظ");
       };
       window.A.subMove = function (e, accId, type) {
         e.preventDefault();
@@ -16389,7 +16510,7 @@ window.addEventListener("hashchange", queueBack);
 /* ===== تحديث التطبيق ===== */
 (function () {
   window.A = window.A || {};
-  var VCODE = 198, VNAME = "4.76";
+  var VCODE = 200, VNAME = "4.78";
   window.APP_VER_CODE = VCODE;
   window.APP_VER_NAME = VNAME;
   var META = "https://samirkhalifaa77.github.io/samir-online-library/version.json";
