@@ -2094,7 +2094,7 @@ input[type=radio]{accent-color:#1B2B45 !important}
       var KNOWN_VIEWS = ["home", "installments", "cashier", "cash", "products", "employees", "debts", "investors",
         "vault", "profits", "reports", "settings", "overdue", "purchases", "suppliers", "myinst", "statements", "assistant",
         "accounts", "quotes", "customers", "expenses", "returns", "instcustomers", "cashpurchases", "cashsuppliers", "cashproducts", "cashsales",
-        "posinv", "posreturns", "posquotes", "custstmt", "fundstmt", "samia"];
+        "posinv", "posreturns", "posquotes", "custstmt", "fundstmt", "samia", "accsec", "accacc", "shoplist"];
       var BACK = { expect: "", quiet: 0, modalPushed: false, modalHash: "" };
 
       function hashView() {
@@ -3014,7 +3014,7 @@ window.addEventListener("hashchange", queueBack);
         var _nscr = { cashpurchases: 1, cashsuppliers: 1, customers: 1, expenses: 1 };
         if (U.view !== "cashsales") content = '<div class="nscr">' + content + vPosSheet() + '</div>';
         try { document.documentElement.style.background = S.settings.dark ? "#0B1120" : "#EEF1F5"; } catch (e) {}
-        app.innerHTML = toEnDigits('<div class="wrap">' + vScopeBanner() + saveWarnBanner() + vaultWarnBanner() + recoverOfferBanner() + content + '</div>' + vBottomNav(!!_nscr[U.view] || U.view === "accacc"));
+        app.innerHTML = toEnDigits('<div class="wrap">' + vScopeBanner() + saveWarnBanner() + vaultWarnBanner() + recoverOfferBanner() + content + '</div>' + vBottomNav(!!_nscr[U.view] || U.view === "accacc" || U.view === "accsec" || U.view === "debts" || U.view === "custstmt"));
         renderModal();
         try {
           if (U.view === "cashier" && U.cashHub !== false) hubFit();
@@ -3081,11 +3081,14 @@ window.addEventListener("hashchange", queueBack);
       }
 
       function vBottomNav(noFab) {
+        /* 4.84: شريط التنقل واحد بنفس العناصر في شاشات الحسابات/الكشف/الديون/كشف العميل */
+        var _fullNav = (U.view === "accacc" || U.view === "accsec" || U.view === "debts" || U.view === "custstmt");
+        var _showMid = !U.cashCtx || _fullNav;
         return '<div class="bnav">' +
           '<button class="bnav-item' + (U.view === "home" ? " act" : "") + '" onclick="A.go(\'home\')"><span class="bnav-ico">⊞</span><span>الأقسام</span></button>' +
-          (U.cashCtx ? '' : '<button class="bnav-item' + (U.view === "installments" ? " act" : "") + '" onclick="A.openNewInst()"><span class="bnav-ico">📝</span><span>قسط جديد</span></button>') +
+          (_showMid ? '<button class="bnav-item' + (U.view === "installments" ? " act" : "") + '" onclick="A.openNewInst()"><span class="bnav-ico">📝</span><span>قسط جديد</span></button>' : '') +
           '<div class="fab-slot">' + (noFab ? "" : '<button class="fab" onclick="A.openQuickAdd()" title="إضافة سريعة">+</button>') + '</div>' +
-          (U.cashCtx ? '' : '<button class="bnav-item' + (U.view === "reports" ? " act" : "") + '" onclick="A.go(\'reports\')"><span class="bnav-ico">📊</span><span>التقارير</span></button>') +
+          (_showMid ? '<button class="bnav-item' + (U.view === "reports" ? " act" : "") + '" onclick="A.go(\'reports\')"><span class="bnav-ico">📊</span><span>التقارير</span></button>' : '') +
           '<button class="bnav-item' + (U.view === "settings" ? " act" : "") + '" onclick="A.go(\'settings\')"><span class="bnav-ico">⚙️</span><span>الإعدادات</span></button>' +
         '</div>';
       }
@@ -3399,6 +3402,25 @@ window.addEventListener("hashchange", queueBack);
           body + gotBlock;
       }
 
+      /* 4.82: شريط سفلي موحّد (عليه / له / الرصيد + زر +) — كشف الحساب، الأقسام، الديون، كشف العميل */
+      var ACCBAR_CSS = '<style>.acc-bar{position:fixed;left:0;right:0;bottom:66px;max-width:720px;margin:0 auto;z-index:39;display:flex;align-items:center;gap:8px;padding:6px 10px;pointer-events:none}.acc-bar-box{flex:1;min-width:0;border:1.5px solid #C9A227;border-radius:14px;background:#FFFFFF !important;padding:7px 12px 6px;pointer-events:auto;box-shadow:0 -4px 14px rgba(15,23,42,.10)}.acc-bar-r1{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:800;color:#0F172A !important}.acc-bar-l{color:#0F172A !important}.acc-bar-on strong{color:#DC2626 !important;font-size:14px;font-weight:900}.acc-bar-le strong{color:#059669 !important;font-size:14px;font-weight:900}.acc-bar-r2{position:relative;display:flex;justify-content:center;align-items:baseline;gap:5px;margin-top:3px;font-size:12.5px;font-weight:900}.acc-bar-bal.acc-bar-r,.acc-bar-bal.acc-bar-r strong{color:#DC2626 !important}.acc-bar-bal.acc-bar-g,.acc-bar-bal.acc-bar-g strong{color:#059669 !important}.acc-bar-cur{color:#0F172A !important;font-size:11.5px;font-weight:700}.acc-bar-arr{position:absolute;left:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;line-height:1;font-size:17px;font-weight:900}.acc-bar-arr .arr-r{color:#DC2626 !important}.acc-bar-arr .arr-g{color:#059669 !important}.acc-bar-plus{pointer-events:auto;flex:0 0 54px;width:54px;height:54px;border-radius:50%;background:#C9A227 !important;color:#0F172A !important;border:2px solid #0F172A !important;font-size:26px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(15,23,42,.25);cursor:pointer}</style>';
+      var ACCTBL_CSS = '<style>.acc-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}.acc-tbl table{width:100%;min-width:465px;table-layout:fixed;font-size:10px}.acc-tbl th,.acc-tbl td{padding:6px 3px;text-align:center;vertical-align:middle;line-height:1.3;overflow:hidden}.acc-tbl th:nth-child(1),.acc-tbl td:nth-child(1){width:85px}.acc-tbl th:nth-child(2),.acc-tbl td:nth-child(2){width:140px}.acc-tbl th:nth-child(3),.acc-tbl td:nth-child(3){width:60px}.acc-tbl th:nth-child(4),.acc-tbl td:nth-child(4){width:60px}.acc-tbl th:nth-child(5),.acc-tbl td:nth-child(5){width:62px}.acc-tbl th:nth-child(6),.acc-tbl td:nth-child(6){width:54px}.acc-tbl td.acc-note{text-align:right;font-size:10px;overflow-wrap:break-word;white-space:normal;padding:6px 8px}.acc-tbl td.acc-date{font-size:9px;white-space:nowrap;padding:6px 6px}.acc-tbl td.acc-date .acc-date-s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc-tbl td.acc-on strong{color:#DC2626!important}.acc-tbl td.acc-for strong{color:#059669!important}.acc-tbl td.acc-act{white-space:nowrap;padding:4px 1px}.acc-tbl td.acc-act .btn{min-width:0!important;min-height:0!important;width:26px!important;height:26px!important;padding:0!important;border-radius:8px!important;font-size:10px!important;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}.acc-tbl td.acc-act .btn + .btn{margin-right:2px}.acc-bar{position:fixed;left:0;right:0;bottom:66px;max-width:720px;margin:0 auto;z-index:39;display:flex;align-items:center;gap:8px;padding:6px 10px;pointer-events:none}.acc-bar-box{flex:1;min-width:0;border:1.5px solid #C9A227;border-radius:14px;background:#FFFFFF !important;padding:7px 12px 6px;pointer-events:auto;box-shadow:0 -4px 14px rgba(15,23,42,.10)}.acc-bar-r1{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:800;color:#0F172A !important}.acc-bar-l{color:#0F172A !important}.acc-bar-on strong{color:#DC2626 !important;font-size:14px;font-weight:900}.acc-bar-le strong{color:#059669 !important;font-size:14px;font-weight:900}.acc-bar-r2{position:relative;display:flex;justify-content:center;align-items:baseline;gap:5px;margin-top:3px;font-size:12.5px;font-weight:900}.acc-bar-bal.acc-bar-r,.acc-bar-bal.acc-bar-r strong{color:#DC2626 !important}.acc-bar-bal.acc-bar-g,.acc-bar-bal.acc-bar-g strong{color:#059669 !important}.acc-bar-cur{color:#0F172A !important;font-size:11.5px;font-weight:700}.acc-bar-arr{position:absolute;left:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;line-height:1;font-size:17px;font-weight:900}.acc-bar-arr .arr-r{color:#DC2626 !important}.acc-bar-arr .arr-g{color:#059669 !important}.acc-bar-plus{pointer-events:auto;flex:0 0 54px;width:54px;height:54px;border-radius:50%;background:#C9A227 !important;color:#0F172A !important;border:2px solid #0F172A !important;font-size:26px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(15,23,42,.25);cursor:pointer}</style>';
+      function accBarHtml(o) {
+        var bw = o.bal >= 0 ? "له" : "عليه";
+        return '<div style="height:96px"></div>' +
+          '<div class="acc-bar"><div class="acc-bar-box">' +
+            '<div class="acc-bar-r1">' +
+              '<span class="acc-bar-on"><span class="acc-bar-l">عليه</span> <strong>' + fn(o.on) + '</strong></span>' +
+              '<span class="acc-bar-le"><span class="acc-bar-l">له</span> <strong>' + fn(o.le) + '</strong></span>' +
+            '</div>' +
+            '<div class="acc-bar-r2">' +
+              '<span class="acc-bar-bal ' + (o.bal >= 0 ? "acc-bar-g" : "acc-bar-r") + '">الرصيد ' + bw + ' <strong>' + fn(Math.abs(o.bal)) + '</strong></span>' +
+              '<span class="acc-bar-cur">( جنيه مصرى )</span>' +
+              '<span class="acc-bar-arr"><span class="arr-r">←</span><span class="arr-g">→</span></span>' +
+            '</div>' +
+          '</div>' +
+          '<button class="acc-bar-plus" onclick="' + o.plus + '">+</button></div>' + ACCBAR_CSS + ACCTBL_CSS;
+      }
       function vAccSec() {
         var sec = secById(U.secId);
         if (!sec) return subBar("الحسابات") + '<div class="card" style="text-align:center;padding:20px">مفيش أقسام — اضغط «قسم جديد»</div>';
@@ -3416,19 +3438,12 @@ window.addEventListener("hashchange", queueBack);
           '</div>';
         }).join("") || '<div class="card" style="text-align:center;color:var(--muted);padding:20px">مفيش حسابات — اضغط «حساب جديد»</div>';
         return subBar(esc(sec.name)) +
-          '<div class="grid2" style="margin-bottom:8px">' +
-            accKpi("له", fn(t.forMe) + " ج.م", "c-green", "") +
-            accKpi("عليه", fn(t.onMe) + " ج.م", "c-red", "") +
-          '</div>' +
-          '<div class="card" style="margin-bottom:8px;text-align:center">' +
-            '<div class="kl">الرصيد ' + (t.net >= 0 ? "له" : "عليه") + '</div>' +
-            '<div class="kv ' + (t.net >= 0 ? "c-green" : "c-red") + '" style="font-size:22px">' + fn(Math.abs(t.net)) + ' ج.م</div>' +
-          '</div>' +
           '<div class="row" style="margin-bottom:8px;gap:6px">' +
             '<button class="btn btn-green" style="flex:1" onclick="A.accNew()">➕ حساب جديد</button>' +
             '<button class="btn btn-navy" style="flex:1" onclick="A.sharePrint(\'accsec\',\'' + sec.id + '\')">📤 مشاركة / طباعة</button>' +
           '</div>' +
           rows +
+          accBarHtml({ on: t.onMe, le: t.forMe, bal: t.net, plus: "A.accNew()" }) +
           '<div class="row" style="margin-top:8px;gap:6px">' +
             '<button class="btn btn-sm btn-gold" style="flex:1" onclick="A.secNew()">➕ قسم حسابات جديد</button>' +
             '<button class="btn btn-sm btn-ghost" onclick="A.secRename()">✏️ اسم القسم</button>' +
@@ -3449,7 +3464,7 @@ window.addEventListener("hashchange", queueBack);
           var _amt = Math.abs(Number(m.amount) || 0);
           bal = r2(bal + (_isFor ? 1 : -1) * _amt);
           return '<tr style="cursor:pointer" onclick="A.moveEdit(\'' + a.id + '\',\'' + m.id + '\')">' +
-            '<td class="acc-date" style="white-space:nowrap">' + esc(m.date || "-") + '</td>' +
+            '<td class="acc-date"><span class="acc-date-s">' + esc(m.date || "-") + '</span></td>' +
             '<td class="acc-note">' + esc(m.note || (m.type === "in" ? "إضافة" : "خصم")) + '</td>' +
             '<td class="acc-on">' + (_isFor ? '' : '<strong style="color:#DC2626 !important">' + fn(_amt) + '</strong>') + '</td>' +
             '<td class="acc-for">' + (_isFor ? '<strong style="color:#059669 !important">' + fn(_amt) + '</strong>' : '') + '</td>' +
@@ -3489,15 +3504,19 @@ window.addEventListener("hashchange", queueBack);
             '<button class="acc-bar-plus" onclick="A.moveModal(\'' + a.id + '\')">+</button>' +
           '</div>' +
           '<style>' +
-            '.acc-tbl table{width:100%;table-layout:fixed;font-size:10px}' +
-            '.acc-tbl th,.acc-tbl td{padding:6px 2px;text-align:center;vertical-align:middle;line-height:1.25}' +
-            '.acc-tbl th:nth-child(1),.acc-tbl td:nth-child(1){width:52px}' +
-            '.acc-tbl th:nth-child(3),.acc-tbl td:nth-child(3){width:46px}' +
-            '.acc-tbl th:nth-child(4),.acc-tbl td:nth-child(4){width:46px}' +
-            '.acc-tbl th:nth-child(5),.acc-tbl td:nth-child(5){width:52px}' +
-            '.acc-tbl th:nth-child(6),.acc-tbl td:nth-child(6){width:56px}' +
-            '.acc-tbl td.acc-note{text-align:right;font-size:10px;overflow-wrap:anywhere;white-space:normal}' +
-            '.acc-tbl td.acc-date{font-size:9.5px;white-space:nowrap}' +
+            /* 4.83: أعمدة بعرض ثابت بالبكسل — البيان مش بينزل تحت 140px، ولو الجدول أوسع من الشاشة بيعمل سكرول أفقي */
+            '.acc-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}' +
+            '.acc-tbl table{width:100%;min-width:465px;table-layout:fixed;font-size:10px}' +
+            '.acc-tbl th,.acc-tbl td{padding:6px 3px;text-align:center;vertical-align:middle;line-height:1.3;overflow:hidden}' +
+            '.acc-tbl th:nth-child(1),.acc-tbl td:nth-child(1){width:85px}' +
+            '.acc-tbl th:nth-child(2),.acc-tbl td:nth-child(2){width:140px}' +
+            '.acc-tbl th:nth-child(3),.acc-tbl td:nth-child(3){width:60px}' +
+            '.acc-tbl th:nth-child(4),.acc-tbl td:nth-child(4){width:60px}' +
+            '.acc-tbl th:nth-child(5),.acc-tbl td:nth-child(5){width:62px}' +
+            '.acc-tbl th:nth-child(6),.acc-tbl td:nth-child(6){width:58px}' +
+            '.acc-tbl td.acc-note{text-align:right;font-size:10px;overflow-wrap:break-word;white-space:normal;padding:6px 8px}' +
+            '.acc-tbl td.acc-date{font-size:9px;white-space:nowrap;padding:6px 6px}' +
+            '.acc-tbl td.acc-date .acc-date-s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
             '.acc-tbl td.acc-on strong{color:#DC2626!important}' +
             '.acc-tbl td.acc-for strong{color:#059669!important}' +
             '.acc-tbl td.acc-act{white-space:nowrap;padding:4px 1px}' +
@@ -7044,10 +7063,6 @@ window.addEventListener("hashchange", queueBack);
         return subBar("عملاء الديون والسلف") +
           '<button class="btn btn-green" style="width:100%;margin-bottom:8px" onclick="A.openDebtModal()">➕ تسجيل دين / سلفة جديدة</button>' +
           '<button class="btn btn-navy" style="width:100%;margin-bottom:10px" onclick="A.sharePrint(\'debts\')">📤 مشاركة / طباعة كشف المديونيات</button>' +
-          '<div class="grid2" style="margin-bottom:10px">' +
-            '<div class="kpi"><div class="kl">ليا عند الناس</div><div class="kv c-green">' + fm(forMe) + '</div></div>' +
-            '<div class="kpi"><div class="kl">عليا للناس</div><div class="kv c-red">' + fm(onMe) + '</div></div>' +
-          '</div>' +
           '<div class="grid3" style="margin-bottom:8px">' +
             [["all","الكل"],["on_me","له"],["for_me","عليه"]].map(function (f) {
               return '<button class="tab' + (U.debtF === f[0] ? ' act' : '') + '" onclick="A.setF(\'debtF\',\'' + f[0] + '\')">' + f[1] + '</button>';
@@ -7072,7 +7087,8 @@ window.addEventListener("hashchange", queueBack);
               '</div>' +
               '<button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px" onclick="A.sharePrint(\'debt\',\'' + d.id + '\')">📄 كشف حساب</button>' +
             '</div>';
-          }).join(""));
+          }).join("") +
+          accBarHtml({ on: forMe, le: onMe, bal: r2(onMe - forMe), plus: "A.openDebtModal()" }));
       }
 
       /* ======================== كشف حساب عميل (3.39) ======================== */
@@ -7212,10 +7228,7 @@ window.addEventListener("hashchange", queueBack);
             })() +
           '</div>';
         if (!nm) return head + '<div class="card" style="text-align:center;color:var(--muted);padding:20px">اختار عميل من شاشة العملاء</div>';
-        var kpis = '<div class="grid2" style="margin-bottom:8px">' +
-            '<div class="kpi"><div class="kl">إجمالي مدين (عليه)</div><div class="kv c-red">' + fm(t.debit) + '</div></div>' +
-            '<div class="kpi"><div class="kl">إجمالي دائن (ليه)</div><div class="kv c-green">' + fm(t.credit) + '</div></div>' +
-          '</div>' +
+        var kpis =
           '<div class="grid2" style="margin-bottom:10px">' +
             '<div class="kpi"><div class="kl">المسدد</div><div class="kv c-blue">' + fm(t.paid) + '</div></div>' +
             '<div class="kpi"><div class="kl">المتبقي</div><div class="kv ' + (t.rem > 0 ? 'c-red' : 'c-green') + '">' + fm(t.rem) + '</div></div>' +
@@ -7223,20 +7236,21 @@ window.addEventListener("hashchange", queueBack);
         var btn = '<button class="btn btn-navy" style="width:100%;margin-bottom:10px" onclick="A.sharePrint(\'custstmt\',\'' + esc(nm).replace(/'/g, "\\'") + '\')">📤 مشاركة / طباعة كشف الحساب</button>';
         var tbl = (mv.length === 0
           ? '<div class="card" style="text-align:center;color:var(--muted);padding:20px">مفيش حركات مسجلة على العميل ده</div>'
-          : '<div class="tbl-wrap card" style="padding:0;overflow:hidden"><table class="cash-tbl"><thead><tr>' +
+          : '<div class="tbl-wrap card acc-tbl" style="padding:0;overflow:hidden"><table><thead><tr>' +
               '<th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th>' +
             '</tr></thead><tbody>' +
             mv.slice().reverse().map(function (m) {
               return '<tr>' +
-                '<td style="white-space:nowrap">' + esc(m.date || "-") + '</td>' +
-                '<td style="font-size:11px">' + esc(m.desc) + '</td>' +
-                '<td class="c-red">' + (m.debit ? fn(m.debit) : "-") + '</td>' +
-                '<td class="c-green">' + (m.credit ? fn(m.credit) : "-") + '</td>' +
-                '<td><strong>' + fn(m.bal) + '</strong></td>' +
+                '<td class="acc-date"><span class="acc-date-s">' + esc(m.date || "-") + '</span></td>' +
+                '<td class="acc-note">' + esc(m.desc) + '</td>' +
+                '<td class="acc-on">' + (m.debit ? '<strong style="color:#DC2626 !important">' + fn(m.debit) + '</strong>' : '-') + '</td>' +
+                '<td class="acc-for">' + (m.credit ? '<strong style="color:#059669 !important">' + fn(m.credit) + '</strong>' : '-') + '</td>' +
+                '<td class="acc-bal"><strong>' + fn(m.bal) + '</strong></td>' +
               '</tr>';
             }).join("") +
             '</tbody></table></div>');
-        return head + kpis + btn + tbl;
+        return head + kpis + btn + tbl +
+          accBarHtml({ on: t.debit, le: t.credit, bal: r2(t.credit - t.debit), plus: "A.openDebtModal()" });
       }
 
       /* ======================== 6. INVESTORS ======================== */
@@ -16622,7 +16636,7 @@ window.addEventListener("hashchange", queueBack);
 /* ===== تحديث التطبيق ===== */
 (function () {
   window.A = window.A || {};
-  var VCODE = 203, VNAME = "4.81";
+  var VCODE = 206, VNAME = "4.84";
   window.APP_VER_CODE = VCODE;
   window.APP_VER_NAME = VNAME;
   var META = "https://samirkhalifaa77.github.io/samir-online-library/version.json";
