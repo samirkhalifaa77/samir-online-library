@@ -3014,7 +3014,7 @@ window.addEventListener("hashchange", queueBack);
         var _nscr = { cashpurchases: 1, cashsuppliers: 1, customers: 1, expenses: 1 };
         if (U.view !== "cashsales") content = '<div class="nscr">' + content + vPosSheet() + '</div>';
         try { document.documentElement.style.background = S.settings.dark ? "#0B1120" : "#EEF1F5"; } catch (e) {}
-        app.innerHTML = toEnDigits('<div class="wrap">' + vScopeBanner() + saveWarnBanner() + vaultWarnBanner() + recoverOfferBanner() + content + '</div>' + vBottomNav(!!_nscr[U.view]));
+        app.innerHTML = toEnDigits('<div class="wrap">' + vScopeBanner() + saveWarnBanner() + vaultWarnBanner() + recoverOfferBanner() + content + '</div>' + vBottomNav(!!_nscr[U.view] || U.view === "accacc"));
         renderModal();
         try {
           if (U.view === "cashier" && U.cashHub !== false) hubFit();
@@ -3462,14 +3462,6 @@ window.addEventListener("hashchange", queueBack);
         });
         var rows = _accRows.slice().reverse().join("") || '<tr><td colspan="6" style="text-align:center;color:var(--muted)">مفيش حركات — اضغط «إضافة» أو «خصم»</td></tr>';
         return subBar(esc(a.name)) +
-          '<div class="grid2" style="margin-bottom:8px">' +
-            accKpi("له", fn(st.in) + " ج.م", "c-green", "") +
-            accKpi("عليه", fn(st.out) + " ج.م", "c-red", "") +
-          '</div>' +
-          '<div class="card" style="margin-bottom:8px;text-align:center">' +
-            '<div class="kl">الرصيد ' + (st.bal >= 0 ? "له" : "عليه") + '</div>' +
-            '<div class="kv ' + (st.bal >= 0 ? "c-green" : "c-red") + '" style="font-size:22px">' + fn(Math.abs(st.bal)) + ' ج.م</div>' +
-          '</div>' +
           '<div class="row" style="margin-bottom:8px;gap:6px">' +
             '<button class="btn btn-green mv-le" style="flex:1" onclick="A.moveModal(\'' + a.id + '\',\'in\')">➕ له</button>' +
             '<button class="btn btn-red mv-on" style="flex:1" onclick="A.moveModal(\'' + a.id + '\',\'out\')">➖ عليه</button>' +
@@ -3480,6 +3472,22 @@ window.addEventListener("hashchange", queueBack);
             '<button class="btn btn-red" onclick="A.accDel(\'' + a.id + '\')">🗑️</button>' +
           '</div>' +
           '<div class="tbl-wrap card acc-tbl" style="padding:0"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>عليه</th><th>له</th><th>الرصيد</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+          '<div style="height:78px"></div>' +
+          /* 4.81: شريط ثابت تحت الشاشة — له أخضر / عليه أحمر / الرصيد في النص / زرار + */
+          '<div class="acc-bar">' +
+            '<div class="acc-bar-box">' +
+              '<div class="acc-bar-r1">' +
+                '<span class="acc-bar-on"><span class="acc-bar-l">عليه</span> <strong>' + fn(st.out) + '</strong></span>' +
+                '<span class="acc-bar-le"><span class="acc-bar-l">له</span> <strong>' + fn(st.in) + '</strong></span>' +
+              '</div>' +
+              '<div class="acc-bar-r2">' +
+                '<span class="acc-bar-bal ' + (st.bal >= 0 ? "acc-bar-g" : "acc-bar-r") + '">الرصيد ' + (st.bal >= 0 ? "له" : "عليه") + ' <strong>' + fn(Math.abs(st.bal)) + '</strong></span>' +
+                '<span class="acc-bar-cur">( جنيه مصرى )</span>' +
+                '<span class="acc-bar-arr"><span class="arr-r">←</span><span class="arr-g">→</span></span>' +
+              '</div>' +
+            '</div>' +
+            '<button class="acc-bar-plus" onclick="A.moveModal(\'' + a.id + '\')">+</button>' +
+          '</div>' +
           '<style>' +
             '.acc-tbl table{width:100%;table-layout:fixed;font-size:10px}' +
             '.acc-tbl th,.acc-tbl td{padding:6px 2px;text-align:center;vertical-align:middle;line-height:1.25}' +
@@ -3495,6 +3503,20 @@ window.addEventListener("hashchange", queueBack);
             '.acc-tbl td.acc-act{white-space:nowrap;padding:4px 1px}' +
             '.acc-tbl td.acc-act .btn{min-width:0!important;min-height:0!important;width:26px!important;height:26px!important;padding:0!important;border-radius:8px!important;font-size:10px!important;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}' +
             '.acc-tbl td.acc-act .btn + .btn{margin-right:2px}' +
+            '.acc-bar{position:fixed;left:0;right:0;bottom:66px;max-width:720px;margin:0 auto;z-index:39;display:flex;align-items:center;gap:8px;padding:6px 10px;pointer-events:none}' +
+            '.acc-bar-box{flex:1;min-width:0;border:1.5px solid #C9A227;border-radius:14px;background:#FFFFFF !important;padding:7px 12px 6px;pointer-events:auto;box-shadow:0 -4px 14px rgba(15,23,42,.10)}' +
+            '.acc-bar-r1{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:800;color:#0F172A !important}' +
+            '.acc-bar-l{color:#0F172A !important}' +
+            '.acc-bar-on strong{color:#DC2626 !important;font-size:14px;font-weight:900}' +
+            '.acc-bar-le strong{color:#059669 !important;font-size:14px;font-weight:900}' +
+            '.acc-bar-r2{position:relative;display:flex;justify-content:center;align-items:baseline;gap:5px;margin-top:3px;font-size:12.5px;font-weight:900}' +
+            '.acc-bar-bal.acc-bar-r,.acc-bar-bal.acc-bar-r strong{color:#DC2626 !important}' +
+            '.acc-bar-bal.acc-bar-g,.acc-bar-bal.acc-bar-g strong{color:#059669 !important}' +
+            '.acc-bar-cur{color:#0F172A !important;font-size:11.5px;font-weight:700}' +
+            '.acc-bar-arr{position:absolute;left:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;line-height:1;font-size:17px;font-weight:900}' +
+            '.acc-bar-arr .arr-r{color:#DC2626 !important}' +
+            '.acc-bar-arr .arr-g{color:#059669 !important}' +
+            '.acc-bar-plus{pointer-events:auto;flex:0 0 54px;width:54px;height:54px;border-radius:50%;background:#C9A227 !important;color:#0F172A !important;border:2px solid #0F172A !important;font-size:26px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(15,23,42,.25);cursor:pointer}' +
             '#app .mv-le{background:#059669!important;border:1px solid #059669!important;color:#fff!important}' +
             '#app .mv-on{background:#DC2626!important;border:1px solid #DC2626!important;color:#fff!important}' +
           '</style>';
@@ -16600,7 +16622,7 @@ window.addEventListener("hashchange", queueBack);
 /* ===== تحديث التطبيق ===== */
 (function () {
   window.A = window.A || {};
-  var VCODE = 202, VNAME = "4.80";
+  var VCODE = 203, VNAME = "4.81";
   window.APP_VER_CODE = VCODE;
   window.APP_VER_NAME = VNAME;
   var META = "https://samirkhalifaa77.github.io/samir-online-library/version.json";
