@@ -2094,7 +2094,7 @@ input[type=radio]{accent-color:#1B2B45 !important}
       var KNOWN_VIEWS = ["home", "installments", "cashier", "cash", "products", "employees", "debts", "investors",
         "vault", "profits", "reports", "settings", "overdue", "purchases", "suppliers", "myinst", "statements", "assistant",
         "accounts", "quotes", "customers", "expenses", "returns", "instcustomers", "cashpurchases", "cashsuppliers", "cashproducts", "cashsales",
-        "posinv", "posreturns", "posquotes", "custstmt", "fundstmt", "samia", "accsec", "accacc", "shoplist"];
+        "posinv", "posreturns", "posquotes", "custstmt", "fundstmt", "samia", "accsec", "accacc", "accnew", "shoplist"];
       var BACK = { expect: "", quiet: 0, modalPushed: false, modalHash: "" };
 
       function hashView() {
@@ -2996,6 +2996,7 @@ window.addEventListener("hashchange", queueBack);
           case "assistant": content = vAssistant(); break;
           case "accsec": content = vAccSec(); break;
           case "accacc": content = vAccAcc(); break;
+          case "accnew": content = vAccNew(); break;
           case "shoplist": content = vShopList(); break;
           default: content = vHome(); break;
         }
@@ -3408,7 +3409,7 @@ window.addEventListener("hashchange", queueBack);
       function accBarHtml(o) {
         var bw = o.bal >= 0 ? "له" : "عليه";
         return '<div style="height:96px"></div>' +
-          '<div class="acc-bar"><div class="acc-bar-box">' +
+          '<div class="acc-bar"><button class="acc-bar-plus" onclick="' + o.plus + '">+</button><div class="acc-bar-box">' +
             '<div class="acc-bar-r1">' +
               '<span class="acc-bar-on"><span class="acc-bar-l">عليه</span> <strong>' + fn(o.on) + '</strong></span>' +
               '<span class="acc-bar-le"><span class="acc-bar-l">له</span> <strong>' + fn(o.le) + '</strong></span>' +
@@ -3419,37 +3420,108 @@ window.addEventListener("hashchange", queueBack);
               '<span class="acc-bar-arr"><span class="arr-r">←</span><span class="arr-g">→</span></span>' +
             '</div>' +
           '</div>' +
-          '<button class="acc-bar-plus" onclick="' + o.plus + '">+</button></div>' + ACCBAR_CSS + ACCTBL_CSS;
+          '</div>' + ACCBAR_CSS + ACCTBL_CSS;
+      }
+      /* 4.85: هيدر ذهبي رفيع زي الفيديو — عنوان في النص وسهم رجوع على اليمين */
+      var GBAR_CSS = '<style>.gbar{display:flex;align-items:center;gap:8px;background:#C9A227;border-radius:12px;padding:7px 10px;margin:0 0 10px}.gbar-back{background:none;border:0;font-size:20px;line-height:1;color:#0F172A;padding:0 2px;cursor:pointer;font-family:inherit}.gbar-ttl{flex:1;text-align:center;font-size:15px;font-weight:900;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gbar-tools{display:flex;align-items:center;gap:2px}.gbar-tool{background:none;border:0;font-size:15px;line-height:1;color:#0F172A;padding:2px 5px;cursor:pointer;font-family:inherit;display:flex;align-items:center}</style>';
+      function gBar(title, tools) {
+        return '<div class="gbar">' +
+          '<button class="gbar-back" onclick="A.goBack()" aria-label="رجوع">→</button>' +
+          '<div class="gbar-ttl">' + title + '</div>' +
+          '<div class="gbar-tools">' + (tools || '<button class="gbar-tool" onclick="A.posSheetOpen()" aria-label="خيارات">⋮</button>') + '</div>' +
+        '</div>' + GBAR_CSS;
+      }
+      /* 4.85: صفوف قايمة الحسابات زي الفيديو بدل الكروت */
+      var ACCROW_CSS = '<style>.acc-wrap{background:#fff;border:1px solid #E8EDF5;border-radius:14px;overflow:hidden;margin-bottom:10px}.acc-row{display:flex;align-items:center;gap:7px;padding:9px 8px;border-bottom:1px solid #EDF1F6;cursor:pointer}.acc-row:last-child{border-bottom:0}.acc-row-ico{flex:0 0 26px;width:26px;height:26px;border-radius:8px;border:1.5px solid #C9A227;display:flex;align-items:center;justify-content:center;font-size:13px}.acc-row-b{flex:1;min-width:0;text-align:right}.acc-row-nm{font-size:13px;font-weight:900;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc-row-sub{font-size:10.5px;font-weight:700;color:#94A3B8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc-row-days{flex:0 0 auto;font-size:10px;font-weight:700;color:#94A3B8;white-space:nowrap}.acc-row-amt{flex:0 0 auto;min-width:62px;text-align:left;font-size:13.5px;font-weight:900}.acc-row-acts{display:flex;align-items:center;gap:2px;flex:0 0 auto}.acc-row-act{background:none;border:0;font-size:15px;line-height:1;padding:2px 3px;cursor:pointer;color:#C9A227;font-family:inherit}</style>';
+      /* 4.85: فلاتر صفحة حركة الحساب — يومي / شهري / الجميع + من/إلى + فلترة */
+      var ACCF_CSS = '<style>.accf{background:#F4F6FB;border:1px solid #E8EDF5;border-radius:12px;padding:7px 8px;margin-bottom:8px}.accf-r1{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}.accf-o{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#0F172A;margin:0}.accf-o input{width:15px;height:15px;margin:0;accent-color:#C9A227}.accf-r2{display:flex;align-items:center;gap:4px}.accf-l{font-size:10.5px;font-weight:800;color:#64748B;white-space:nowrap}.accf-d{flex:1;min-width:0;height:30px;border:1px solid #CBD5E1;border-radius:8px;background:#fff;font-size:10.5px;font-weight:800;padding:0 4px;color:#0F172A}.accf-b{flex:0 0 auto;height:30px;border:1.5px solid #C9A227;border-radius:8px;background:#fff;color:#0F172A;font-size:11px;font-weight:900;padding:0 8px;font-family:inherit;cursor:pointer}</style>';
+      window.accFSet = function (k, v) {
+        U.accF = U.accF || { p: "all", from: "", to: "" };
+        U.accF[k] = v;
+        render();
+      };
+      function accFilterBar() {
+        var f = U.accF || (U.accF = { p: "all", from: "", to: "" });
+        var r = [["day", "يومي"], ["month", "شهري"], ["all", "الجميع"]].map(function (x) {
+          return '<label class="accf-o"><input type="radio" name="accf-p" value="' + x[0] + '"' + (f.p === x[0] ? " checked" : "") + ' onchange="accFSet(\'p\',\'' + x[0] + '\')"><span>' + x[1] + '</span></label>';
+        }).join("");
+        return '<div class="accf">' +
+          '<div class="accf-r1">' + r + '</div>' +
+          '<div class="accf-r2">' +
+            '<span class="accf-l">من</span><input class="accf-d" type="text" inputmode="numeric" placeholder="2026-12-30" value="' + esc(f.from) + '" onchange="accFSet(\'from\',this.value)">' +
+            '<span class="accf-l">إلى</span><input class="accf-d" type="text" inputmode="numeric" placeholder="2026-12-30" value="' + esc(f.to) + '" onchange="accFSet(\'to\',this.value)">' +
+            '<button class="accf-b" onclick="accFSet(\'p\',\'' + f.p + '\')">فلترة</button>' +
+          '</div></div>' + ACCF_CSS;
+      }
+      function accDaysSince(a) {
+        try {
+          var mv = (a.moves || []).slice().sort(function (x, y) { return String(y.date || "").localeCompare(String(x.date || "")); });
+          var d = mv.length ? String(mv[0].date || "") : "";
+          if (!d) return "لسه مفيش حركة";
+          var p = d.split("-");
+          if (p.length < 3) return "";
+          var t0 = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getTime();
+          if (!isFinite(t0)) return "";
+          var n = Math.max(0, Math.floor((Date.now() - t0) / 86400000));
+          return "مضت " + n + " أيام";
+        } catch (e) { return ""; }
+      }
+      function accNormDate(v) {
+        var t = String(v || "").trim();
+        if (!t) return "";
+        var m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (m) return m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2);
+        m = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
+        if (m) return m[3] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2);
+        return t;
+      }
+      function accFilterMoves(list) {
+        var f = U.accF || {};
+        var from = accNormDate(f.from), to = accNormDate(f.to);
+        if (f.p === "day") { var d1 = todayISO(); from = d1; to = d1; }
+        else if (f.p === "month") { var d2 = todayISO(); from = d2.slice(0, 8) + "01"; to = d2; }
+        return (list || []).filter(function (m) {
+          var d = String(m.date || "");
+          if (from && d && d < from) return false;
+          if (to && d && d > to) return false;
+          return true;
+        });
       }
       function vAccSec() {
         var sec = secById(U.secId);
-        if (!sec) return subBar("الحسابات") + '<div class="card" style="text-align:center;padding:20px">مفيش أقسام — اضغط «قسم جديد»</div>';
+        if (!sec) return gBar("الحسابات") + '<div class="card" style="text-align:center;padding:20px">مفيش أقسام — اضغط «قسم جديد»</div>';
         U.secId = sec.id;
         var t = secTotals(sec);
         var rows = (sec.accounts || []).map(function (a) {
           var st = accStat(a);
-          return '<div class="card" style="cursor:pointer;margin-bottom:6px" onclick="A.accOpen(\'' + sec.id + '\',\'' + a.id + '\')">' +
-            '<div class="between">' +
-              '<div style="min-width:0"><strong style="font-size:13px">' + esc(a.name) + '</strong>' +
-                '<div class="c-muted" style="font-size:11px">' + ((a.moves || []).length) + ' حركة</div></div>' +
-              '<div style="text-align:left"><strong class="' + (st.bal >= 0 ? "c-green" : "c-red") + '" style="font-size:14px">' + fn(Math.abs(st.bal)) + ' ج.م</strong>' +
-                '<div class="c-muted" style="font-size:11px">' + (st.bal >= 0 ? "له" : "عليه") + '</div></div>' +
+          return '<div class="acc-row" onclick="A.accOpen(\'' + sec.id + '\',\'' + a.id + '\')">' +
+            '<div class="acc-row-ico">🧾</div>' +
+            '<div class="acc-row-b">' +
+              '<div class="acc-row-nm">' + esc(a.name) + '</div>' +
+              '<div class="acc-row-sub">' + esc(sec.name) + '</div>' +
+            '</div>' +
+            '<div class="acc-row-days">' + accDaysSince(a) + '</div>' +
+            '<div class="acc-row-amt ' + (st.bal >= 0 ? "c-green" : "c-red") + '">' + fn(Math.abs(st.bal)) + '</div>' +
+            '<div class="acc-row-acts">' +
+              '<button class="acc-row-act" onclick="event.stopPropagation();A.accEdit(\'' + a.id + '\')" aria-label="تعديل">✏️</button>' +
+              '<button class="acc-row-act" onclick="event.stopPropagation();A.accNotify(\'' + a.id + '\')" aria-label="إرسال إشعار">✉️</button>' +
             '</div>' +
           '</div>';
-        }).join("") || '<div class="card" style="text-align:center;color:var(--muted);padding:20px">مفيش حسابات — اضغط «حساب جديد»</div>';
-        return subBar(esc(sec.name)) +
+        }).join("") || '<div style="text-align:center;color:var(--muted);padding:20px;font-size:12px">مفيش حسابات — اضغط «حساب جديد»</div>';
+        return gBar(esc(sec.name)) +
           '<div class="row" style="margin-bottom:8px;gap:6px">' +
             '<button class="btn btn-green" style="flex:1" onclick="A.accNew()">➕ حساب جديد</button>' +
             '<button class="btn btn-navy" style="flex:1" onclick="A.sharePrint(\'accsec\',\'' + sec.id + '\')">📤 مشاركة / طباعة</button>' +
           '</div>' +
-          rows +
-          accBarHtml({ on: t.onMe, le: t.forMe, bal: t.net, plus: "A.accNew()" }) +
+          '<div class="acc-wrap">' + rows + '</div>' +
+          /* 4.85: أزرار القسم تلزق تحت آخر حساب — الشريط الثابت بعديها */
           '<div class="row" style="margin-top:8px;gap:6px">' +
             '<button class="btn btn-sm btn-gold" style="flex:1" onclick="A.secNew()">➕ قسم حسابات جديد</button>' +
             '<button class="btn btn-sm btn-ghost" onclick="A.secRename()">✏️ اسم القسم</button>' +
             '<button class="btn btn-sm btn-ghost" onclick="A.secPlace()">📍 ' + (sec.place === "cashier" ? "في الكاشير" : "في الرئيسية") + '</button>' +
             '<button class="btn btn-sm btn-red" onclick="A.secDel()">🗑️</button>' +
-          '</div>';
+          '</div>' +
+          accBarHtml({ on: t.onMe, le: t.forMe, bal: t.net, plus: "A.accNew()" }) + ACCROW_CSS;
       }
       function vAccAcc() {
         var sec = secById(U.secId);
@@ -3457,12 +3529,18 @@ window.addEventListener("hashchange", queueBack);
         var a = (sec.accounts || []).filter(function (x) { return x.id === U.accId; })[0];
         if (!a) return subBar(esc(sec.name)) + '<div class="card" style="text-align:center;padding:20px">الحساب مش موجود</div>';
         var st = accStat(a);
-        var bal = 0;
-        /* 4.77: أعمدة الكشف زي المرجع — التاريخ | البيان | عليه | له | الرصيد، والمبلغ في عموده من غير سالب */
-        var _accRows = secMovesSorted(a).map(function (m) {
+        /* 4.85: الرصيد بيتحسب على كل الحركات، والفلتر بيخفى صفوف بس — عمود الرصيد بيفضل صح */
+        var _allMv = secMovesSorted(a);
+        var _balMap = {}, _run = 0;
+        _allMv.forEach(function (m) {
+          var _a0 = Math.abs(Number(m.amount) || 0);
+          _run = r2(_run + (m.type === "in" ? 1 : -1) * _a0);
+          _balMap[m.id] = _run;
+        });
+        var _accRows = accFilterMoves(_allMv).map(function (m) {
           var _isFor = m.type === "in";
           var _amt = Math.abs(Number(m.amount) || 0);
-          bal = r2(bal + (_isFor ? 1 : -1) * _amt);
+          var bal = _balMap[m.id] || 0;
           return '<tr style="cursor:pointer" onclick="A.moveEdit(\'' + a.id + '\',\'' + m.id + '\')">' +
             '<td class="acc-date"><span class="acc-date-s">' + esc(m.date || "-") + '</span></td>' +
             '<td class="acc-note">' + esc(m.note || (m.type === "in" ? "إضافة" : "خصم")) + '</td>' +
@@ -3475,8 +3553,9 @@ window.addEventListener("hashchange", queueBack);
             '</td>' +
           '</tr>';
         });
-        var rows = _accRows.slice().reverse().join("") || '<tr><td colspan="6" style="text-align:center;color:var(--muted)">مفيش حركات — اضغط «إضافة» أو «خصم»</td></tr>';
-        return subBar(esc(a.name)) +
+        var rows = _accRows.slice().reverse().join("") || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:14px 6px">لا يوجد بيانات<br><span style="font-size:10px">ضيف حركة بالضغط على (+) تحت</span></td></tr>';
+        return gBar(esc(a.name)) +
+          accFilterBar() +
           '<div class="row" style="margin-bottom:8px;gap:6px">' +
             '<button class="btn btn-green mv-le" style="flex:1" onclick="A.moveModal(\'' + a.id + '\',\'in\')">➕ له</button>' +
             '<button class="btn btn-red mv-on" style="flex:1" onclick="A.moveModal(\'' + a.id + '\',\'out\')">➖ عليه</button>' +
@@ -3490,6 +3569,7 @@ window.addEventListener("hashchange", queueBack);
           '<div style="height:78px"></div>' +
           /* 4.81: شريط ثابت تحت الشاشة — له أخضر / عليه أحمر / الرصيد في النص / زرار + */
           '<div class="acc-bar">' +
+            '<button class="acc-bar-plus" onclick="A.moveModal(\'' + a.id + '\')">+</button>' +
             '<div class="acc-bar-box">' +
               '<div class="acc-bar-r1">' +
                 '<span class="acc-bar-on"><span class="acc-bar-l">عليه</span> <strong>' + fn(st.out) + '</strong></span>' +
@@ -3501,7 +3581,6 @@ window.addEventListener("hashchange", queueBack);
                 '<span class="acc-bar-arr"><span class="arr-r">←</span><span class="arr-g">→</span></span>' +
               '</div>' +
             '</div>' +
-            '<button class="acc-bar-plus" onclick="A.moveModal(\'' + a.id + '\')">+</button>' +
           '</div>' +
           '<style>' +
             /* 4.83: أعمدة بعرض ثابت بالبكسل — البيان مش بينزل تحت 140px، ولو الجدول أوسع من الشاشة بيعمل سكرول أفقي */
@@ -7060,7 +7139,7 @@ window.addEventListener("hashchange", queueBack);
           if (U.debtQ && ((d.name || "") + " " + (d.note || "")).toLowerCase().indexOf(U.debtQ.toLowerCase()) === -1) return false;
           return true;
         });
-        return subBar("عملاء الديون والسلف") +
+        return gBar("عملاء الديون والسلف") +
           '<button class="btn btn-green" style="width:100%;margin-bottom:8px" onclick="A.openDebtModal()">➕ تسجيل دين / سلفة جديدة</button>' +
           '<button class="btn btn-navy" style="width:100%;margin-bottom:10px" onclick="A.sharePrint(\'debts\')">📤 مشاركة / طباعة كشف المديونيات</button>' +
           '<div class="grid3" style="margin-bottom:8px">' +
@@ -7217,7 +7296,7 @@ window.addEventListener("hashchange", queueBack);
         var nm = String(U.stmtName || "").trim();
         var mv = custMoves(nm);
         var t = custStmtTotals(mv);
-        var head = nBar("كشف حساب") +
+        var head = gBar("كشف حساب") +
           '<div class="card" style="margin-bottom:10px">' +
             '<div style="font-size:16px;font-weight:900">' + esc(nm || "—") + '</div>' +
             '<div class="c-muted" style="font-size:11.5px;margin-top:2px">كشف حساب مفصّل من أول حركة لآخر حركة</div>' +
@@ -13907,8 +13986,10 @@ window.addEventListener("hashchange", queueBack);
             '<table>' +
               docRow("الاتجاه", (d.dir === "for_me" ? "عليه لنا" : "له عندنا")) +
               docRow("التاريخ", esc(d.date || "-")) +
-              (d.phone ? docRow("الهاتف", esc(d.phone)) : '') +
-              (debtNoteClean(d.note) ? docRow("البيان", esc(debtNoteClean(d.note))) : '') +
+              docRow("الهاتف", esc(d.phone || "-")) +
+              docRow("البيان", esc(debtNoteClean(d.note) || "-")) +
+              /* 4.85: سطر الرصيد — كل سطور الجدول العلوي ليها قيمة */
+              docRow("رصيد", '<strong>' + fn(rem) + ' ج.م</strong>') +
             '</table>' +
             '<div class="big">' +
               '<div><span>الإجمالي</span><strong>' + fn(d.amount) + '</strong></div>' +
@@ -14883,16 +14964,87 @@ window.addEventListener("hashchange", queueBack);
         go("home");
         toast("اتحذف");
       };
-      window.A.accNew = function () {
+      /* 4.85: صفحة «إضافة حساب جديد» كاملة زي الفيديو (كانت مودال) */
+      var ACCN_CSS = '<style>.accn{background:#fff;border:1.5px solid #C9A227;border-radius:14px;padding:9px}.accn-row{display:flex;align-items:center;gap:7px;margin-bottom:7px}.accn-ico{flex:0 0 34px;width:34px;height:34px;border-radius:9px;border:1.5px solid #C9A227;display:flex;align-items:center;justify-content:center;font-size:15px;background:#FDF6E3}.accn-f{flex:1;min-width:0}.accn-l{font-size:10.5px;font-weight:800;color:#64748B;margin:0 2px 2px}.accn-f input,.accn-f select{width:100%;min-width:0;height:38px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;color:#0F172A;font-size:12.5px;font-weight:800;text-align:center;padding:0 8px;font-family:inherit}.accn-notif{margin:8px 0;padding:7px 9px 6px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC}.accn-nt{text-align:center;font-size:12px;font-weight:800;color:#0F172A;margin-bottom:6px}.accn-nopts{display:flex;justify-content:space-between;align-items:center;gap:4px}.accn-nopts label{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#0F172A;margin:0}.accn-nopts input{width:16px;height:16px;margin:0;accent-color:#C9A227}.accn-acts{display:flex;gap:6px;margin-top:8px}.accn-acts .btn{flex:1;min-height:40px;border-radius:10px;font-size:13px;font-weight:900}</style>';
+      function vAccNew() {
+        var secs = (S.accSections || []);
+        var cur = secById(U.secId) ? U.secId : ((secs[0] || {}).id || "");
+        var opts = secs.map(function (x) {
+          return '<option value="' + x.id + '"' + (x.id === cur ? " selected" : "") + '>' + esc(x.name) + '</option>';
+        }).join("");
+        return gBar("إضافة حساب جديد") +
+          '<div class="accn">' +
+            '<div class="accn-row"><div class="accn-ico">☰</div><div class="accn-f"><div class="accn-l">الأقسام</div><select id="an-sec">' + opts + '</select></div></div>' +
+            '<div class="accn-row"><div class="accn-ico">👤</div><div class="accn-f"><input id="an-name" placeholder="الاسم"></div></div>' +
+            '<div class="accn-row"><div class="accn-ico">📞</div><div class="accn-f"><input id="an-phone" type="tel" inputmode="tel" placeholder="رقم الهاتف لإرسال الإشعارات"></div></div>' +
+            '<div class="accn-notif"><div class="accn-nt">إرسال الإشعار بواسطة</div><div class="accn-nopts">' +
+              '<label><input type="radio" name="an-nm" value="wa">واتساب</label>' +
+              '<label><input type="radio" name="an-nm" value="img">صورة</label>' +
+              '<label><input type="radio" name="an-nm" value="sms">نصية</label>' +
+              '<label><input type="radio" name="an-nm" value="none" checked>لا ترسل</label>' +
+            '</div></div>' +
+            '<div class="accn-acts">' +
+              '<button class="btn btn-gold" onclick="A.subAccNewPage()">حفظ</button>' +
+              '<button class="btn btn-ghost" onclick="A.goBack()">إلغاء</button>' +
+            '</div>' +
+          '</div>' + ACCN_CSS;
+      }
+      window.A.accNew = function () { go("accnew"); };
+      window.A.subAccNewPage = function () {
+        var sel = document.getElementById("an-sec");
+        var sid = sel ? sel.value : U.secId;
+        var sec = secById(sid);
+        if (!sec) { toast("اختار القسم"); return; }
+        var nameEl = document.getElementById("an-name");
+        var name = nameEl ? String(nameEl.value || "").trim() : "";
+        if (!name) { toast("اكتب اسم الحساب"); return; }
+        var phEl = document.getElementById("an-phone");
+        var phone = phEl ? String(phEl.value || "").replace(/[^\d+]/g, "") : "";
+        var nm = (document.querySelector('input[name="an-nm"]:checked') || {}).value || "none";
+        var acc = { id: uid(), name: name, phone: phone, notify: nm, moves: [] };
+        sec.accounts = sec.accounts || [];
+        sec.accounts.push(acc);
+        U.secId = sec.id;
+        save("أقسام الحسابات", "حساب جديد: " + name);
+        go("accsec");
+        toast("تم الإضافة بنجاح");
+      };
+      /* 4.85: ظرف «إرسال إشعار» في صف الحساب — نفس إشعار 4.79 بالرقم */
+      window.A.accNotify = function (accId) {
+        var sec = secById(U.secId);
+        var a = sec ? (sec.accounts || []).filter(function (x) { return x.id === accId; })[0] : null;
+        if (!a) return;
+        var st = accStat(a);
+        var bw = st.bal > 0 ? "له" : st.bal < 0 ? "عليه" : "";
+        var msg = String((S.settings && S.settings.libName) || "المكتبة") + "\n" +
+          "كشف حساب " + a.name + "\n" +
+          "له: " + fn(st.in) + " ج.م\n" +
+          "عليه: " + fn(st.out) + " ج.م\n" +
+          "الرصيد: " + fn(Math.abs(st.bal)) + " ج.م" + (bw ? " (" + bw + ")" : "");
+        U.accNotif = { msg: msg, phone: String(a.phone || ""), accId: accId };
         U.modal = {
-          title: "➕ حساب جديد",
-          body: '<form onsubmit="A.subAccNew(event)">' +
-            '<div class="field"><label class="lbl">اسم الحساب *</label><input id="ac-name" required></div>' +
-            '<div class="field"><label class="lbl">رصيد افتتاحي (اختياري)</label><input id="ac-open" type="text" inputmode="decimal" step="0.5" placeholder="0"></div>' +
-            '<button class="btn btn-green" style="width:100%">💾 حفظ</button>' +
-          '</form>'
+          title: "✉️ إرسال إشعار — " + esc(a.name),
+          body: '<div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">النص اللي هيتبعت:</div>' +
+            '<div style="white-space:pre-wrap;font-size:12.5px;line-height:1.9;background:#0F172A;color:#E5E7EB;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px">' + esc(msg) + '</div>' +
+            '<div class="field"><label class="lbl">رقم الموبايل</label><input id="an-ph" type="tel" inputmode="tel" value="' + esc(String(a.phone || "")) + '" placeholder="01xxxxxxxxx"></div>' +
+            '<div class="row"><button class="btn btn-navy" style="flex:1" onclick="A.accNotifSend(\'sms\')">📱 SMS</button>' +
+            '<button class="btn btn-green" style="flex:1" onclick="A.accNotifSend(\'wa\')">💬 واتساب</button></div>' +
+            '<button class="btn btn-ghost" style="width:100%;margin-top:6px" onclick="A.closeModal()">إغلاق</button>'
         };
         renderModal();
+      };
+      window.A.accNotifSend = function (kind) {
+        var d = U.accNotif || {};
+        var el = document.getElementById("an-ph");
+        var ph = el ? String(el.value || "").replace(/[^\d+]/g, "") : String(d.phone || "").replace(/[^\d+]/g, "");
+        if (!ph) { toast("اكتب رقم الموبايل"); return; }
+        var sec = secById(U.secId);
+        var a = sec ? (sec.accounts || []).filter(function (x) { return x.id === d.accId; })[0] : null;
+        if (a) { a.phone = ph; try { save("أقسام الحسابات", "رقم إشعار حساب: " + a.name); } catch (e) {} }
+        if (kind === "sms") openExt("sms:" + ph + "?body=" + encodeURIComponent(toEnDigits(d.msg || "")));
+        else openWA(ph, d.msg || "");
+        U.modal = null;
+        render();
       };
       window.A.subAccNew = function (e) {
         e.preventDefault();
@@ -15013,9 +15165,10 @@ window.addEventListener("hashchange", queueBack);
             '</div></div>' +
             '<div class="mv-row" id="mv-phrow" style="display:none"><div class="mv-pcol" style="display:flex;gap:4px"><input id="mv-ph" class="mv-in" type="tel" inputmode="tel" placeholder="رقم الموبايل"><button type="button" class="btn mv-phbtn" onclick="A.pickContact(\'mv-ph\',\'\')">من التليفون</button></div><div class="mv-ico">📞</div></div>' +
             '<div class="mv-acts">' +
-              '<button type="button" class="btn mv-on" onclick="A.subMove2(\'out\')">عليه</button>' +
-              '<button type="button" class="btn mv-le" onclick="A.subMove2(\'in\')">له</button>' +
+              /* 4.85: ترتيب الأزرار زي الفيديو — إلغاء / له / عليه والمزيد على الشمال */
               '<button type="button" class="btn mv-cancel" onclick="A.closeModal()">إلغاء</button>' +
+              '<button type="button" class="btn mv-le" onclick="A.subMove2(\'in\')">له</button>' +
+              '<button type="button" class="btn mv-on" onclick="A.subMove2(\'out\')">عليه</button>' +
               '<button type="button" class="btn mv-more" onclick="A.mvMore()">المزيد <span class="mv-caret">⌄</span></button>' +
             '</div>' +
             '<div id="mv-extra" class="mv-extra" style="display:none"></div>' +
@@ -16636,7 +16789,7 @@ window.addEventListener("hashchange", queueBack);
 /* ===== تحديث التطبيق ===== */
 (function () {
   window.A = window.A || {};
-  var VCODE = 206, VNAME = "4.84";
+  var VCODE = 207, VNAME = "4.85";
   window.APP_VER_CODE = VCODE;
   window.APP_VER_NAME = VNAME;
   var META = "https://samirkhalifaa77.github.io/samir-online-library/version.json";
