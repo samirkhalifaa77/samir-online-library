@@ -3432,7 +3432,9 @@ window.addEventListener("hashchange", queueBack);
         '</div>' + GBAR_CSS;
       }
       /* 4.85: صفوف قايمة الحسابات زي الفيديو بدل الكروت */
-      var ACCROW_CSS = '<style>.acc-wrap{background:#fff;border:1px solid #E8EDF5;border-radius:14px;overflow:hidden;margin-bottom:10px}.acc-row{display:flex;align-items:center;gap:7px;padding:9px 8px;border-bottom:1px solid #EDF1F6;cursor:pointer}.acc-row:last-child{border-bottom:0}.acc-row-ico{flex:0 0 26px;width:26px;height:26px;border-radius:8px;border:1.5px solid #C9A227;display:flex;align-items:center;justify-content:center;font-size:13px}.acc-row-b{flex:1;min-width:0;text-align:right}.acc-row-nm{font-size:13px;font-weight:900;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc-row-sub{font-size:10.5px;font-weight:700;color:#94A3B8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc-row-days{flex:0 0 auto;font-size:10px;font-weight:700;color:#94A3B8;white-space:nowrap}.acc-row-amt{flex:0 0 auto;min-width:62px;text-align:left;font-size:13.5px;font-weight:900}.acc-row-acts{display:flex;align-items:center;gap:2px;flex:0 0 auto}.acc-row-act{background:none;border:0;font-size:15px;line-height:1;padding:2px 3px;cursor:pointer;color:#C9A227;font-family:inherit}</style>';
+      var ACCDOC_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8 13h5M8 17h3"/><path d="M17 14v5M14.5 16.5h5"/></svg>';
+      var ACCROW_CSS = '<style>.acc-wrap{background:#fff;border:1px solid #E8EDF5;border-radius:14px;overflow:hidden;margin-bottom:10px}.acc-row{display:flex;align-items:center;gap:7px;padding:9px 8px;border-bottom:1px solid #EDF1F6;cursor:pointer}.acc-row:last-child{border-bottom:0}.acc-row-ico{flex:0 0 26px;width:26px;height:26px;border-radius:8px;border:1.5px solid #C9A227;display:flex;align-items:center;justify-content:center;font-size:13px}.acc-row-b{flex:1;min-width:0;text-align:right}.acc-row-nm{font-size:13px;font-weight:900;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc-row-sub{font-size:10.5px;font-weight:700;color:#94A3B8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc-row-days{flex:0 0 auto;font-size:10px;font-weight:700;color:#94A3B8;white-space:nowrap}.acc-row-amt{flex:0 0 auto;min-width:62px;text-align:left;font-size:13.5px;font-weight:900}.acc-row-acts{display:flex;align-items:center;gap:2px;flex:0 0 auto}.acc-row-act{background:none;border:0;font-size:15px;line-height:1;padding:2px 3px;cursor:pointer;color:#C9A227;font-family:inherit}.acc-row-rt{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:54px}.deb-rows .acc-row-sub{white-space:normal;line-height:1.3}.acc-row-rt .acc-row-ico{border:0;border-radius:0;width:auto;height:auto;font-size:17px;display:flex;align-items:center;justify-content:center}.acc-row-rt .acc-row-days{font-size:9px;font-weight:700;color:#94A3B8;line-height:1.2;white-space:nowrap}</style>'
+        + '<style>.acct{display:flex;align-items:stretch;gap:4px;background:#fff;border:1px solid #E8EDF5;border-radius:12px;padding:5px 6px;margin-bottom:8px}.acct-i{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:none;border:0;padding:2px 4px;cursor:pointer;font-family:inherit;color:#475569}.acct-g{font-size:15px;line-height:1}.acct-l{font-size:9px;font-weight:800;color:#334155;white-space:nowrap}.acct-sel{flex:1;min-width:0;height:auto;border:1px solid #CBD5E1;border-radius:8px;background:#F8FAFC;font-size:12px;font-weight:800;color:#334155;padding:0 6px;text-align:center;font-family:inherit}.acct-plus{flex:0 0 34px;width:34px;border:0;border-radius:9px;background:#C9A227 !important;color:#0F172A !important;font-size:20px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit}.acc-q{width:100%;height:38px;border:1.5px solid #C9A227;border-radius:10px;background:#fff;font-size:12.5px;font-weight:800;padding:0 10px;margin-bottom:8px;font-family:inherit;color:#0F172A}</style>';
       /* 4.85: فلاتر صفحة حركة الحساب — يومي / شهري / الجميع + من/إلى + فلترة */
       var ACCF_CSS = '<style>.accf{background:#F4F6FB;border:1px solid #E8EDF5;border-radius:12px;padding:7px 8px;margin-bottom:8px}.accf-r1{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}.accf-o{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#0F172A;margin:0}.accf-o input{width:15px;height:15px;margin:0;accent-color:#C9A227}.accf-r2{display:flex;align-items:center;gap:4px}.accf-l{font-size:10.5px;font-weight:800;color:#64748B;white-space:nowrap}.accf-d{flex:1;min-width:0;height:30px;border:1px solid #CBD5E1;border-radius:8px;background:#fff;font-size:10.5px;font-weight:800;padding:0 4px;color:#0F172A}.accf-b{flex:0 0 auto;height:30px;border:1.5px solid #C9A227;border-radius:8px;background:#fff;color:#0F172A;font-size:11px;font-weight:900;padding:0 8px;font-family:inherit;cursor:pointer}</style>';
       window.accFSet = function (k, v) {
@@ -3453,19 +3455,38 @@ window.addEventListener("hashchange", queueBack);
             '<button class="accf-b" onclick="accFSet(\'p\',\'' + f.p + '\')">فلترة</button>' +
           '</div></div>' + ACCF_CSS;
       }
-      function accDaysSince(a) {
+      /* 4.86: «مضت N أيام» من تاريخ — مشترك بين الحسابات والديون */
+      function daysSinceStr(d) {
+        var p = String(d || "").split("-");
+        if (p.length < 3) return "";
+        var t0 = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getTime();
+        if (!isFinite(t0)) return "";
+        var n = Math.max(0, Math.floor((Date.now() - t0) / 86400000));
+        return "مضت " + n + " أيام";
+      }
+      function accLastDate(a) {
         try {
           var mv = (a.moves || []).slice().sort(function (x, y) { return String(y.date || "").localeCompare(String(x.date || "")); });
-          var d = mv.length ? String(mv[0].date || "") : "";
-          if (!d) return "لسه مفيش حركة";
-          var p = d.split("-");
-          if (p.length < 3) return "";
-          var t0 = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getTime();
-          if (!isFinite(t0)) return "";
-          var n = Math.max(0, Math.floor((Date.now() - t0) / 86400000));
-          return "مضت " + n + " أيام";
+          return mv.length ? String(mv[0].date || "") : "";
         } catch (e) { return ""; }
       }
+      function accDaysSince(a) {
+        try {
+          var d = accLastDate(a);
+          if (!d) return "بدون حركة";
+          return daysSinceStr(d);
+        } catch (e) { return ""; }
+      }
+      /* 4.86: بحث فوري في صفوف الحسابات من غير إعادة رسم (الفوكس مايضيعش) */
+      window.accQ = function (v) {
+        U.accQ = String(v || "");
+        var q = String(v || "").trim();
+        var rows = document.querySelectorAll('.acc-wrap .acc-row');
+        for (var i = 0; i < rows.length; i++) {
+          var nm = rows[i].getAttribute('data-nm') || '';
+          rows[i].style.display = (!q || nm.indexOf(q) > -1) ? '' : 'none';
+        }
+      };
       function accNormDate(v) {
         var t = String(v || "").trim();
         if (!t) return "";
@@ -3489,38 +3510,53 @@ window.addEventListener("hashchange", queueBack);
       }
       function vAccSec() {
         var sec = secById(U.secId);
-        if (!sec) return gBar("الحسابات") + '<div class="card" style="text-align:center;padding:20px">مفيش أقسام — اضغط «قسم جديد»</div>';
+        var _srch = '<button class="gbar-tool" onclick="A.accSearchToggle()" aria-label="بحث">🔍</button>' +
+                    '<button class="gbar-tool" onclick="A.secMenu()" aria-label="خيارات القسم">⋮</button>';
+        if (!sec) return gBar("الحسابات", _srch) + '<div class="card" style="text-align:center;padding:20px">مفيش أقسام — اضغط «قسم جديد»</div>';
         U.secId = sec.id;
         var t = secTotals(sec);
-        var rows = (sec.accounts || []).map(function (a) {
-          var st = accStat(a);
-          return '<div class="acc-row" onclick="A.accOpen(\'' + sec.id + '\',\'' + a.id + '\')">' +
-            '<div class="acc-row-ico">🧾</div>' +
+        var _st = {};
+        (sec.accounts || []).forEach(function (a) { _st[a.id] = accStat(a); });
+        var _q = String(U.accQ || "").trim();
+        var _f = U.accF2 || "all";
+        var _list = (sec.accounts || []).slice();
+        if (_f === "le") _list = _list.filter(function (a) { return _st[a.id].bal >= 0; });
+        else if (_f === "on") _list = _list.filter(function (a) { return _st[a.id].bal < 0; });
+        if (_q) _list = _list.filter(function (a) { return String(a.name || "").indexOf(_q) > -1; });
+        var _sk = U.accSort || "none";
+        if (_sk === "name") _list.sort(function (x, y) { return String(x.name || "").localeCompare(String(y.name || ""), "ar"); });
+        else if (_sk === "bal") _list.sort(function (x, y) { return Math.abs(_st[y.id].bal) - Math.abs(_st[x.id].bal); });
+        else if (_sk === "days") _list.sort(function (x, y) { return String(accLastDate(y)).localeCompare(String(accLastDate(x))); });
+        var rows = _list.map(function (a) {
+          var st = _st[a.id];
+          return '<div class="acc-row" data-nm="' + esc(a.name) + '" onclick="A.accOpen(\'' + sec.id + '\',\'' + a.id + '\')">' +
+            '<div class="acc-row-rt"><div class="acc-row-ico">' + ACCDOC_SVG + '</div><div class="acc-row-days">' + accDaysSince(a) + '</div></div>' +
             '<div class="acc-row-b">' +
               '<div class="acc-row-nm">' + esc(a.name) + '</div>' +
               '<div class="acc-row-sub">' + esc(sec.name) + '</div>' +
             '</div>' +
-            '<div class="acc-row-days">' + accDaysSince(a) + '</div>' +
             '<div class="acc-row-amt ' + (st.bal >= 0 ? "c-green" : "c-red") + '">' + fn(Math.abs(st.bal)) + '</div>' +
             '<div class="acc-row-acts">' +
-              '<button class="acc-row-act" onclick="event.stopPropagation();A.accEdit(\'' + a.id + '\')" aria-label="تعديل">✏️</button>' +
               '<button class="acc-row-act" onclick="event.stopPropagation();A.accNotify(\'' + a.id + '\')" aria-label="إرسال إشعار">✉️</button>' +
+              '<button class="acc-row-act" onclick="event.stopPropagation();A.accEdit(\'' + a.id + '\')" aria-label="تعديل">✏️</button>' +
             '</div>' +
           '</div>';
-        }).join("") || '<div style="text-align:center;color:var(--muted);padding:20px;font-size:12px">مفيش حسابات — اضغط «حساب جديد»</div>';
-        return gBar(esc(sec.name)) +
-          '<div class="row" style="margin-bottom:8px;gap:6px">' +
-            '<button class="btn btn-green" style="flex:1" onclick="A.accNew()">➕ حساب جديد</button>' +
-            '<button class="btn btn-navy" style="flex:1" onclick="A.sharePrint(\'accsec\',\'' + sec.id + '\')">📤 مشاركة / طباعة</button>' +
+        }).join("") || '<div style="text-align:center;color:var(--muted);padding:20px;font-size:12px">مفيش حسابات — اضغط + لإضافة حساب</div>';
+        return gBar(esc(sec.name), _srch) +
+          (U.accQOpen ? '<input class="acc-q" placeholder="بحث بالاسم..." value="' + esc(_q) + '" oninput="accQ(this.value)">' : '') +
+          /* 4.86: شريط أدوات زي الفيديو بدل الزرارين الكبار */
+          '<div class="acct">' +
+            '<button class="acct-i" onclick="A.accSortMenu()"><span class="acct-g">⇅</span><span class="acct-l">ترتيب</span></button>' +
+            '<select class="acct-sel" onchange="A.accF2(this.value)">' +
+              '<option value="all"' + (_f === "all" ? " selected" : "") + '>فلترة ▼</option>' +
+              '<option value="le"' + (_f === "le" ? " selected" : "") + '>له</option>' +
+              '<option value="on"' + (_f === "on" ? " selected" : "") + '>عليه</option>' +
+            '</select>' +
+            '<button class="acct-i" onclick="A.sharePrint(\'accsec\',\'' + sec.id + '\')"><span class="acct-g">📤</span><span class="acct-l">مشاركة</span></button>' +
+            '<button class="acct-i" onclick="A.sharePrint(\'accsec\',\'' + sec.id + '\')"><span class="acct-g">🖨️</span><span class="acct-l">طباعة</span></button>' +
+            '<button class="acct-plus" onclick="A.accNew()" aria-label="حساب جديد">+</button>' +
           '</div>' +
           '<div class="acc-wrap">' + rows + '</div>' +
-          /* 4.85: أزرار القسم تلزق تحت آخر حساب — الشريط الثابت بعديها */
-          '<div class="row" style="margin-top:8px;gap:6px">' +
-            '<button class="btn btn-sm btn-gold" style="flex:1" onclick="A.secNew()">➕ قسم حسابات جديد</button>' +
-            '<button class="btn btn-sm btn-ghost" onclick="A.secRename()">✏️ اسم القسم</button>' +
-            '<button class="btn btn-sm btn-ghost" onclick="A.secPlace()">📍 ' + (sec.place === "cashier" ? "في الكاشير" : "في الرئيسية") + '</button>' +
-            '<button class="btn btn-sm btn-red" onclick="A.secDel()">🗑️</button>' +
-          '</div>' +
           accBarHtml({ on: t.onMe, le: t.forMe, bal: t.net, plus: "A.accNew()" }) + ACCROW_CSS;
       }
       function vAccAcc() {
@@ -7149,25 +7185,25 @@ window.addEventListener("hashchange", queueBack);
           '</div>' +
           '<input placeholder="🔍 بحث بالاسم أو البيان..." value="' + esc(U.debtQ) + '" oninput="A.setF(\'debtQ\',this.value)" style="margin-bottom:10px">' +
           (list.length === 0 ? '<div class="card" style="text-align:center;color:var(--muted);padding:20px">لا توجد ديون مسجلة</div>' :
-          list.map(function (d) {
+          '<div class="acc-wrap deb-rows">' + list.map(function (d) {
             var rem = r2(Math.max(0, (Number(d.amount) || 0) - (Number(d.paid) || 0)));
-            return '<div class="card gold-box">' +
-              '<div class="between" style="margin-bottom:6px"><strong>' + esc(d.name) + '</strong><span class="badge ' + (d.dir === "for_me" ? "b-green" : "b-red") + '">' + (d.dir === "for_me" ? "عليه" : "له") + '</span></div>' +
-              '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">' + (debtNoteClean(d.note) ? esc(debtNoteClean(d.note)) + ' — ' : '') + '<strong class="c-blue">' + (d.dir === "for_me" ? "عليه لنا " : "ليه عندنا ") + fn(rem) + ' ج.م</strong> • الإجمالي: ' + fn(d.amount) + ' • المسدد: ' + fn(d.paid) + '</div>' +
-              '<div class="row">' +
-                (rem > 0 ? '<button class="btn btn-sm btn-green" style="flex:1" onclick="A.openPayDebt(\'' + d.id + '\')">💵 سداد / تحصيل</button>' : '<span class="badge b-green">✅ خالص</span>') +
-                '<button class="btn btn-sm btn-gold" onclick="A.waDebt(\'' + d.id + '\')">💬 واتساب</button>' +
-                '<button class="btn btn-sm btn-red" onclick="A.delDebt(\'' + d.id + '\')">🗑️</button>' +
+            var _nt = debtNoteClean(d.note);
+            var _sub = (d.dir === "for_me" ? "عليه لنا" : "له عندنا") + " • الإجمالي: " + fn(d.amount) + " • المسدد: " + fn(d.paid) + (rem <= 0 ? " • ✅ خالص" : "");
+            return '<div class="acc-row">' +
+              '<div class="acc-row-rt"><div class="acc-row-ico">🤝</div><div class="acc-row-days">' + daysSinceStr(d.date) + '</div></div>' +
+              '<div class="acc-row-b">' +
+                '<div class="acc-row-nm">' + esc(d.name) + '</div>' +
+                '<div class="acc-row-sub">' + _sub + '</div>' +
               '</div>' +
-              /* 4.74: SMS وطباعة بنفس مقاس واتساب والحذف — في سطر تحت عشان مقاس سداد مايتغيرش */
-              '<div class="row" style="margin-top:6px">' +
-                '<button class="btn btn-sm btn-navy" onclick="A.smsDebt(\'' + d.id + '\')">📱 SMS</button>' +
-                '<button class="btn btn-sm btn-navy" onclick="A.sharePrint(\'debt\',\'' + d.id + '\')">🖨️ طباعة</button>' +
+              '<div class="acc-row-amt ' + (d.dir === "for_me" ? "c-red" : "c-green") + '">' + fn(rem) + '</div>' +
+              '<div class="acc-row-acts">' +
+                (rem > 0 ? '<button class="acc-row-act" onclick="A.openPayDebt(\'' + d.id + '\')" aria-label="سداد / تحصيل">💵</button>' : '') +
+                '<button class="acc-row-act" onclick="A.waDebt(\'' + d.id + '\')" aria-label="واتساب">💬</button>' +
+                '<button class="acc-row-act" onclick="A.debtMenu(\'' + d.id + '\')" aria-label="المزيد">⋮</button>' +
               '</div>' +
-              '<button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px" onclick="A.sharePrint(\'debt\',\'' + d.id + '\')">📄 كشف حساب</button>' +
             '</div>';
-          }).join("") +
-          accBarHtml({ on: forMe, le: onMe, bal: r2(onMe - forMe), plus: "A.openDebtModal()" }));
+          }).join("") + '</div>' +
+          accBarHtml({ on: forMe, le: onMe, bal: r2(onMe - forMe), plus: "A.openDebtModal()" }) + ACCROW_CSS);
       }
 
       /* ======================== كشف حساب عميل (3.39) ======================== */
@@ -7315,19 +7351,27 @@ window.addEventListener("hashchange", queueBack);
         var btn = '<button class="btn btn-navy" style="width:100%;margin-bottom:10px" onclick="A.sharePrint(\'custstmt\',\'' + esc(nm).replace(/'/g, "\\'") + '\')">📤 مشاركة / طباعة كشف الحساب</button>';
         var tbl = (mv.length === 0
           ? '<div class="card" style="text-align:center;color:var(--muted);padding:20px">مفيش حركات مسجلة على العميل ده</div>'
-          : '<div class="tbl-wrap card acc-tbl" style="padding:0;overflow:hidden"><table><thead><tr>' +
-              '<th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th>' +
+          : '<div class="tbl-wrap card acc-tbl acc-tbl5" style="padding:0"><table><thead><tr>' +
+              '<th>التاريخ</th><th>البيان</th><th>عليه</th><th>له</th><th>الرصيد</th>' +
             '</tr></thead><tbody>' +
             mv.slice().reverse().map(function (m) {
               return '<tr>' +
                 '<td class="acc-date"><span class="acc-date-s">' + esc(m.date || "-") + '</span></td>' +
                 '<td class="acc-note">' + esc(m.desc) + '</td>' +
-                '<td class="acc-on">' + (m.debit ? '<strong style="color:#DC2626 !important">' + fn(m.debit) + '</strong>' : '-') + '</td>' +
-                '<td class="acc-for">' + (m.credit ? '<strong style="color:#059669 !important">' + fn(m.credit) + '</strong>' : '-') + '</td>' +
-                '<td class="acc-bal"><strong>' + fn(m.bal) + '</strong></td>' +
+                '<td class="acc-on">' + (m.debit ? '<strong style="color:#DC2626 !important">' + fn(m.debit) + '</strong>' : '') + '</td>' +
+                '<td class="acc-for">' + (m.credit ? '<strong style="color:#059669 !important">' + fn(m.credit) + '</strong>' : '') + '</td>' +
+                '<td class="acc-bal"><strong style="color:' + (m.bal > 0 ? "#059669" : m.bal < 0 ? "#DC2626" : "inherit") + '">' + fn(Math.abs(m.bal)) + '</strong></td>' +
               '</tr>';
             }).join("") +
-            '</tbody></table></div>');
+            '</tbody></table></div>' +
+            '<style>'
+              + '.acc-tbl.acc-tbl5{overflow-x:auto}'
+              + '.acc-tbl.acc-tbl5 table{min-width:100% !important;width:100% !important;table-layout:auto !important}'
+              + '.acc-tbl.acc-tbl5 th,.acc-tbl.acc-tbl5 td{padding:6px 2px;white-space:normal}'
+              + '.acc-tbl.acc-tbl5 td.acc-date{font-size:9px;white-space:nowrap;padding:6px 3px}'
+              + '.acc-tbl.acc-tbl5 td.acc-note{font-size:10px;min-width:80px}'
+              + '.acc-tbl.acc-tbl5 td.acc-on,.acc-tbl.acc-tbl5 td.acc-for,.acc-tbl.acc-tbl5 td.acc-bal{white-space:nowrap;font-size:9.5px;padding:6px 2px}'
+              + '</style>');
         return head + kpis + btn + tbl +
           accBarHtml({ on: t.debit, le: t.credit, bal: r2(t.credit - t.debit), plus: "A.openDebtModal()" });
       }
@@ -11979,6 +12023,26 @@ window.addEventListener("hashchange", queueBack);
         U.pdDir = null;
         U.modal = null; save("الديون", "سداد دين " + d.name + " بقيمة " + fn(amt)); toast("تم تسجيل الدفعة في حساب الديون");
         },
+        /* 4.86: قايمة أفعال الدين — بدل الأزرار الكبيرة */
+        debtMenu: function (id) {
+          var d = (S.debts || []).find(function (x) { return x.id === id; });
+          if (!d) return;
+          var rem = r2(Math.max(0, (Number(d.amount) || 0) - (Number(d.paid) || 0)));
+          var _nt2 = debtNoteClean(d.note);
+          U.modal = {
+            title: "🤝 " + esc(d.name),
+            body: (_nt2 ? '<div style="font-size:11.5px;font-weight:700;color:#64748B;margin-bottom:8px;text-align:center">' + esc(_nt2) + '</div>' : '') +
+              '<div style="display:flex;flex-direction:column;gap:6px">' +
+              (rem > 0 ? '<button class="btn btn-green" style="width:100%" onclick="A.closeModal();A.openPayDebt(\'' + id + '\')">💵 سداد / تحصيل</button>' : '') +
+              '<button class="btn btn-navy" style="width:100%" onclick="A.closeModal();A.waDebt(\'' + id + '\')">💬 واتساب</button>' +
+              '<button class="btn btn-navy" style="width:100%" onclick="A.closeModal();A.smsDebt(\'' + id + '\')">📱 SMS</button>' +
+              '<button class="btn btn-navy" style="width:100%" onclick="A.closeModal();A.sharePrint(\'debt\',\'' + id + '\')">🖨️ طباعة / كشف حساب</button>' +
+              '<button class="btn btn-red" style="width:100%" onclick="A.closeModal();A.delDebt(\'' + id + '\')">🗑️ حذف</button>' +
+              '<button class="btn btn-ghost" style="width:100%" onclick="A.closeModal()">إغلاق</button>' +
+            '</div>'
+          };
+          renderModal();
+        },
         waDebt: function (id) {
           var d = S.debts.find(function (x) { return x.id === id; });
           if (!d) return;
@@ -14891,6 +14955,34 @@ window.addEventListener("hashchange", queueBack);
       /* ======================== 3.78: أقسام الحسابات — أفعال ======================== */
       window.A.openSec = function (id) { U.secId = id; go("accsec"); };
       window.A.accOpen = function (secId, accId) { U.secId = secId; U.accId = accId; go("accacc"); };
+      window.A.accSearchToggle = function () { U.accQOpen = !U.accQOpen; if (!U.accQOpen) U.accQ = ""; render(); };
+      window.A.accF2 = function (v) { U.accF2 = v || "all"; render(); };
+      window.A.accSortMenu = function () {
+        var cur = U.accSort || "none";
+        function o(k, t) { return '<button class="btn ' + (cur === k ? "btn-gold" : "btn-navy") + '" style="width:100%" onclick="A.closeModal();A.accSetSort(\'' + k + '\')">' + t + '</button>'; }
+        U.modal = {
+          title: "⇅ ترتيب الحسابات",
+          body: '<div style="display:flex;flex-direction:column;gap:6px">' + o("none", "زي ما هم") + o("name", "الاسم (أ - ي)") + o("bal", "الرصيد (الأكبر أولاً)") + o("days", "آخر حركة (الأحدث أولاً)") +
+            '<button class="btn btn-ghost" style="width:100%" onclick="A.closeModal()">إغلاق</button></div>'
+        };
+        renderModal();
+      };
+      window.A.accSetSort = function (k) { U.accSort = k || "none"; render(); };
+      window.A.secMenu = function () {
+        var sec = secById(U.secId);
+        if (!sec) return;
+        U.modal = {
+          title: "⋮ " + esc(sec.name),
+          body: '<div style="display:flex;flex-direction:column;gap:6px">' +
+            '<button class="btn btn-gold" style="width:100%" onclick="A.closeModal();A.secNew()">➕ قسم حسابات جديد</button>' +
+            '<button class="btn btn-navy" style="width:100%" onclick="A.closeModal();A.secRename()">✏️ اسم القسم</button>' +
+            '<button class="btn btn-navy" style="width:100%" onclick="A.closeModal();A.secPlace()">📍 ' + (sec.place === "cashier" ? "في الكاشير" : "في الرئيسية") + '</button>' +
+            '<button class="btn btn-red" style="width:100%" onclick="A.closeModal();A.secDel()">🗑️ حذف القسم</button>' +
+            '<button class="btn btn-ghost" style="width:100%" onclick="A.closeModal()">إغلاق</button>' +
+          '</div>'
+        };
+        renderModal();
+      };
       window.A.secNew = function () {
         U.modal = {
           title: "➕ قسم حسابات جديد",
@@ -16789,7 +16881,7 @@ window.addEventListener("hashchange", queueBack);
 /* ===== تحديث التطبيق ===== */
 (function () {
   window.A = window.A || {};
-  var VCODE = 207, VNAME = "4.85";
+  var VCODE = 208, VNAME = "4.86";
   window.APP_VER_CODE = VCODE;
   window.APP_VER_NAME = VNAME;
   var META = "https://samirkhalifaa77.github.io/samir-online-library/version.json";
