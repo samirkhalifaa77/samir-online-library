@@ -14933,6 +14933,12 @@ window.addEventListener("hashchange", queueBack);
         '#modal-root .mv-ico{flex:0 0 34px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:#FDF6E3 !important;border:1px solid rgba(201,162,39,.65);font-size:15px}' +
         '#modal-root .mv-in{flex:1;width:100%;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF !important;color:#0F172A !important;font-size:13px;font-weight:800;text-align:center}' +
         '#modal-root .modal-box.mv-modal #mv-bal .mv-dir{font-size:10.5px;font-weight:800;color:#64748B !important}' +
+        '#modal-root .modal-box.mv-modal .mv-notif{margin:10px 0 8px;padding:8px 10px 6px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC !important}' +
+        '#modal-root .modal-box.mv-modal .mv-nt{text-align:center;font-size:12px;font-weight:800;color:#0F172A !important;margin-bottom:7px}' +
+        '#modal-root .modal-box.mv-modal .mv-nopts{display:flex;justify-content:space-between;align-items:center;gap:4px}' +
+        '#modal-root .modal-box.mv-modal .mv-nopts label{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#0F172A !important;margin:0}' +
+        '#modal-root .modal-box.mv-modal .mv-nopts input{width:16px;height:16px;margin:0;accent-color:#C9A227}' +
+        '#modal-root .modal-box.mv-modal .mv-phbtn{flex:0 0 auto !important;background:#FFFFFF !important;border:1.5px solid #CBD5E1 !important;color:#0F172A !important;font-size:11px !important;font-weight:800;padding:0 8px !important;border-radius:10px;min-height:38px}' +
         '#modal-root .modal-box.mv-modal #mv-bal{margin-top:5px;text-align:center;font-size:12.5px;font-weight:900;color:#DC2626 !important}' +
         '#modal-root .mv-acts{display:flex;align-items:center;gap:6px;margin-top:12px}' +
         '#modal-root .mv-acts .btn{flex:1;min-height:42px;border-radius:10px;font-size:13px;font-weight:900;padding:0 4px}' +
@@ -14965,6 +14971,13 @@ window.addEventListener("hashchange", queueBack);
             '<div class="mv-row"><div class="mv-pcol"><select id="mv-acc" class="mv-in" onchange="A.mvBal()">' + opts + '</select><div id="mv-bal" class="mv-bal"></div></div><div class="mv-ico">👤</div></div>' +
             '<div class="mv-row"><input id="mv-a" class="mv-in" type="text" inputmode="decimal" placeholder="المبلغ" oninput="A.mvPrev()"><div class="mv-ico">🔢</div></div>' +
             '<div class="mv-row"><input id="mv-n" class="mv-in" placeholder="البيان"><div class="mv-ico">📝</div></div>' +
+            '<div class="mv-notif"><div class="mv-nt">إرسال الإشعار بواسطة</div><div class="mv-nopts">' +
+              '<label><input type="radio" name="mv-nm" value="wa" onchange="A.mvNotifyChange()">واتساب</label>' +
+              '<label><input type="radio" name="mv-nm" value="img" onchange="A.mvNotifyChange()">صورة</label>' +
+              '<label><input type="radio" name="mv-nm" value="sms" onchange="A.mvNotifyChange()">نصية</label>' +
+              '<label><input type="radio" name="mv-nm" value="none" checked onchange="A.mvNotifyChange()">لا ترسل</label>' +
+            '</div></div>' +
+            '<div class="mv-row" id="mv-phrow" style="display:none"><div class="mv-pcol" style="display:flex;gap:4px"><input id="mv-ph" class="mv-in" type="tel" inputmode="tel" placeholder="رقم الموبايل"><button type="button" class="btn mv-phbtn" onclick="A.pickContact(\'mv-ph\',\'\')">من التليفون</button></div><div class="mv-ico">📞</div></div>' +
             '<div class="mv-acts">' +
               '<button type="button" class="btn mv-on" onclick="A.subMove2(\'out\')">عليه</button>' +
               '<button type="button" class="btn mv-le" onclick="A.subMove2(\'in\')">له</button>' +
@@ -14987,6 +15000,8 @@ window.addEventListener("hashchange", queueBack);
         if (!a) { el.innerHTML = ""; return; }
         var _b = accStat(a).bal;
         el.innerHTML = fn(Math.abs(_b)) + ' <span class="mv-dir">' + (_b > 0 ? "له" : _b < 0 ? "عليه" : "") + '</span>';
+        var _phEl = document.getElementById("mv-ph");
+        if (_phEl) _phEl.value = String(a.phone || "");
         A.mvPrev();
       };
       window.A.mvPrev = function () {
@@ -15011,6 +15026,71 @@ window.addEventListener("hashchange", queueBack);
         if (c) c.textContent = open ? "⌄" : "⌃";
         if (!open) A.mvPrev();
       };
+      /* 4.79: الإشعار — واتساب/نصية على رقم الحساب، أو صورة الحركة عبر شيت المشاركة */
+      window.A.mvNotifyChange = function () {
+        var m = (document.querySelector('input[name="mv-nm"]:checked') || {}).value || "none";
+        var row = document.getElementById("mv-phrow");
+        if (row) row.style.display = (m === "wa" || m === "sms") ? "flex" : "none";
+      };
+      function mvMsgText(o) {
+        var lib = String((S.settings && S.settings.libName) || "المكتبة");
+        var dirW = o.dir === "in" ? "له" : "عليه";
+        var balW = o.bal > 0 ? "له" : o.bal < 0 ? "عليه" : "";
+        return lib + "\n" +
+          "التاريخ: " + o.date + "\n" +
+          "البيان: " + o.note + "\n" +
+          "المبلغ: " + fn(o.amt) + " ج.م (" + dirW + ")\n" +
+          "الرصيد بعد الحركة: " + fn(Math.abs(o.bal)) + " ج.م" + (balW ? " (" + balW + ")" : "");
+      }
+      function mvDocHtml(o) {
+        var dirW = o.dir === "in" ? "له" : "عليه";
+        var col = o.dir === "in" ? "#059669" : "#DC2626";
+        var balW = o.bal > 0 ? "له" : o.bal < 0 ? "عليه" : "";
+        var balCol = o.bal > 0 ? "#059669" : o.bal < 0 ? "#DC2626" : "#0F172A";
+        return '<!doctype html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=430"><style>' +
+          '.docroot,body{font-family:Tahoma,Arial,sans-serif;margin:0;padding:14px;box-sizing:border-box;background:#fff;color:#0F172A}' +
+          '.mvcard{border:2px solid #C9A227;border-radius:14px;padding:12px;box-sizing:border-box}' +
+          '.mvh{background:#C9A227;color:#0F172A;font-weight:900;font-size:15px;text-align:center;padding:8px;border-radius:10px;margin-bottom:10px}' +
+          '.mvr{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px dashed #E2E8F0;font-size:13px}' +
+          '.mvk{color:#64748B;font-weight:700}.mvv{font-weight:900}' +
+          '.mvb{text-align:center;font-size:14px;font-weight:900;margin-top:12px}' +
+          '</style></head><body><div class="mvcard">' +
+          '<div class="mvh">' + esc(String((S.settings && S.settings.libName) || "المكتبة")) + '</div>' +
+          '<div class="mvr"><span class="mvk">التاريخ</span><span class="mvv">' + esc(o.date) + '</span></div>' +
+          '<div class="mvr"><span class="mvk">الشخص</span><span class="mvv">' + esc(o.name) + '</span></div>' +
+          '<div class="mvr"><span class="mvk">البيان</span><span class="mvv">' + esc(o.note) + '</span></div>' +
+          '<div class="mvr"><span class="mvk">المبلغ</span><span class="mvv" style="color:' + col + '">' + fn(o.amt) + ' ج.م (' + dirW + ')</span></div>' +
+          '<div class="mvb">الرصيد بعد الحركة: <span style="color:' + balCol + '">' + fn(Math.abs(o.bal)) + ' ج.م' + (balW ? " " + balW : "") + '</span></div>' +
+          '</div></body></html>';
+      }
+      function mvShareImage(o) {
+        var d = { html: mvDocHtml(o), text: mvMsgText(o), name: "عملية " + o.date, phone: o.phone };
+        renderDocPng(d, function (res) {
+          if (!res || !res.cv) { toast("مقدرتش أجهز الصورة"); return; }
+          var imgs = null;
+          try { imgs = docPngPages(res.cv, res.h, res.px); } catch (e) { imgs = null; }
+          var b = window.AndroidBridge || null;
+          try {
+            if (imgs && imgs.length && docStageShots(imgs, d) && b && typeof b.shareShots === "function") { b.shareShots("share"); return; }
+          } catch (e) {}
+          try {
+            var lnk = document.createElement("a");
+            lnk.href = (imgs && imgs[0]) || res.cv.toDataURL("image/png");
+            lnk.download = d.name + ".png";
+            document.body.appendChild(lnk); lnk.click(); document.body.removeChild(lnk);
+            toast("الصورة اتحفظت");
+          } catch (e) { toast("المشاركة مش متاحة على النسخة دي"); }
+        });
+      }
+      function mvFire(o) {
+        try {
+          var msg = toEnDigits(mvMsgText(o));
+          var digits = String(o.phone || "").replace(/[^\d+]/g, "");
+          if (o.method === "wa") { openExt(waLink(digits, msg)); toast(digits ? "اتفتح واتساب على الرقم" : "اختار الشخص في واتساب"); return; }
+          if (o.method === "sms") { openExt("sms:" + digits + "?body=" + encodeURIComponent(msg)); toast(digits ? "اتفتحت الرسالة على الرقم" : "اختار الرقم في تطبيق الرسائل"); return; }
+          if (o.method === "img") { mvShareImage(o); return; }
+        } catch (e) { try { toast("مقدرتش أفتح الإشعار"); } catch (e2) {} }
+      }
       window.A.subMove2 = function (type) {
         var sec = secById(U.secId);
         if (!sec) return;
@@ -15024,13 +15104,26 @@ window.addEventListener("hashchange", queueBack);
         var note = ((document.getElementById("mv-n") || {}).value || "").trim();
         if (amt <= 0) { toast("اكتب المبلغ"); return; }
         var box = (document.getElementById("mv-box") || {}).value || "";
+        var method = (document.querySelector('input[name="mv-nm"]:checked') || {}).value || "none";
+        var phone = String(((document.getElementById("mv-ph") || {}).value) || "").replace(/[^\d+]/g, "");
+        if ((method === "wa" || method === "sms") && !phone) {
+          var pr = document.getElementById("mv-phrow");
+          if (pr) pr.style.display = "flex";
+          toast("اختار رقم من التليفون أو اكتبه");
+          try { document.getElementById("mv-ph").focus(); } catch (e) {}
+          return;
+        }
+        if (phone) a.phone = phone;
+        var _note = note || (type === "in" ? "إضافة" : "خصم");
         a.moves = a.moves || [];
-        a.moves.push({ id: uid(), date: date, type: type, amount: amt, note: note || (type === "in" ? "إضافة" : "خصم"), box: box });
+        a.moves.push({ id: uid(), date: date, type: type, amount: amt, note: _note, box: box });
+        var _o = { name: a.name, date: date, note: _note, amt: amt, dir: type, bal: accStat(a).bal, phone: phone, method: method };
         U.modal = null;
         U.secId = sec.id; U.accId = a.id;   /* الشاشة تتبع الشخص اللي اتسجل عليه */
         save("أقسام الحسابات", (type === "in" ? "له " : "عليه ") + fn(amt) + " — " + a.name);
         render();
         toast("تم الحفظ");
+        if (method !== "none") setTimeout(function () { mvFire(_o); }, 260);
       };
       window.A.subMove = function (e, accId, type) {
         e.preventDefault();
@@ -16510,7 +16603,7 @@ window.addEventListener("hashchange", queueBack);
 /* ===== تحديث التطبيق ===== */
 (function () {
   window.A = window.A || {};
-  var VCODE = 200, VNAME = "4.78";
+  var VCODE = 201, VNAME = "4.79";
   window.APP_VER_CODE = VCODE;
   window.APP_VER_NAME = VNAME;
   var META = "https://samirkhalifaa77.github.io/samir-online-library/version.json";
