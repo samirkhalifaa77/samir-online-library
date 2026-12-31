@@ -1,9 +1,9 @@
 {
-  "versionCode": 211,
-  "versionName": "4.89",
+  "versionCode": 213,
+  "versionName": "4.91",
   "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/latest/download/maktaba-online.apk",
-  "size": 951955,
-  "sha256": "66c82d2af0abb4a57f6db59c833f1cbedbd0f90586c467634629148c91df529a",
+  "size": 956051,
+  "sha256": "be902324bbe6184304e8c1676f2a7407aeca6cd709efe79f09745b0ae4655acc",
   "date": "2026-12-31",
-  "notes": "تحديث تطبيق الأقساط 4.89."
+  "notes": "تحديث تطبيق الأقساط 4.91."
 }
