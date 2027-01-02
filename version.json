@@ -1,9 +1,9 @@
 {
-  "versionCode": 234,
-  "versionName": "4.110",
+  "versionCode": 235,
+  "versionName": "4.111",
   "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/latest/download/maktaba-online.apk",
-  "size": 968339,
-  "sha256": "4824ac1173204364ab396dc6c8cc5220ae145b534c26239882bdd1d2568a4cb8",
+  "size": 972436,
+  "sha256": "f8369f601b4d1702f3e28b75c952d028daa7338a5d8732f4848ca662eee3f591",
   "date": "2027-01-02",
-  "notes": "تحديث 4.110: إصلاح خانة القسط الشهري — تقدر تمسح الرقم وتكتبه بإيدك من غير ما يرجع لوحده."
+  "notes": "تحديث 4.111: حفظ مسودة تلقائي لعقد القسط الجديد ولفاتورة الكاشير (في المكتبة وحسناء، كل مساحة لوحدها)، وحماية الفورم من إعادة الرسم عند الرجوع من الخلفية."
 }
