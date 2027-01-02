@@ -1,9 +1,9 @@
 {
-  "versionCode": 230,
-  "versionName": "4.106",
+  "versionCode": 231,
+  "versionName": "4.107",
   "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/latest/download/maktaba-online.apk",
-  "size": 964242,
-  "sha256": "9e8f67291473b1e2c3e4da29ecda7c6bb7188f01384f765a60201471a87ca1b9",
-  "date": "2026-12-31",
-  "notes": "تحديث تطبيق الأقساط 4.106."
+  "size": 968338,
+  "sha256": "caceae12b39c4d1f554131a05246da290118c3897356cf615cec40ad658ae2df",
+  "date": "2027-01-02",
+  "notes": "تحديث 4.107: عزل خانة حسناء عن ترحيلات المكتبة، إصلاح 4 أخطاء حسابية، الوضع الليلي، الأزرار الحمرا، كروت الكاشير، فتح العقود الناقصة، مقارنة لقطتين جرد، تذكير سريع في المتأخرات، وتنضيف آمن للكود."
 }
