@@ -1,9 +1,9 @@
 {
-  "versionCode": 236,
-  "versionName": "4.112",
+  "versionCode": 237,
+  "versionName": "4.113",
   "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/latest/download/maktaba-online.apk",
-  "size": 976531,
-  "sha256": "d07fca23fdef418a8e9434e7529e00ee4b4c746b46da8f6291ac208056900c0e",
+  "size": 984723,
+  "sha256": "74da81a785c19fb128f083519031dfb81e1d7badc1d9fe9e125d4e21858db53c",
   "date": "2027-01-02",
-  "notes": "تحديث 4.112: حفظ المسودات (عقد جديد وفاتورة كاشير) + توحيد أرقام الأرباح مع الجرد + جدول الممولين وكشف أرباح وكشف لكل ممول شهر بشهر + مدد شهر/3/6/9/سنة/الكل."
+  "notes": "تحديث تطبيق الأقساط 4.113 (versionCode 237)."
 }
