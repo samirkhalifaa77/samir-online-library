@@ -1,9 +1,9 @@
 {
-  "versionCode": 231,
-  "versionName": "4.107",
+  "versionCode": 232,
+  "versionName": "4.108",
   "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/latest/download/maktaba-online.apk",
   "size": 968338,
-  "sha256": "caceae12b39c4d1f554131a05246da290118c3897356cf615cec40ad658ae2df",
+  "sha256": "93db2aea6fbb082cae52c4023e0d0dcfb48c5092f98c3261897a73205ca45d1a",
   "date": "2027-01-02",
-  "notes": "تحديث 4.107: عزل خانة حسناء عن ترحيلات المكتبة، إصلاح 4 أخطاء حسابية، الوضع الليلي، الأزرار الحمرا، كروت الكاشير، فتح العقود الناقصة، مقارنة لقطتين جرد، تذكير سريع في المتأخرات، وتنضيف آمن للكود."
+  "notes": "تحديث 4.108: تنظيف حركات فودافون كاش الدخيلة من خانة حسناء مرة واحدة + رجوع فاتورة الكاشير في حسناء."
 }
