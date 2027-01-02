@@ -1,9 +1,9 @@
 {
-  "versionCode": 233,
-  "versionName": "4.109",
+  "versionCode": 234,
+  "versionName": "4.110",
   "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/latest/download/maktaba-online.apk",
-  "size": 968338,
-  "sha256": "2e26f87999a7989cef90958aaeaa5c65a256e63e43e34db66f8190cf4a40f9ab",
+  "size": 968339,
+  "sha256": "4824ac1173204364ab396dc6c8cc5220ae145b534c26239882bdd1d2568a4cb8",
   "date": "2027-01-02",
-  "notes": "تحديث 4.109: كتابة القسط الشهري بإيدك في العقد وفي حاسبة التقسيط، والإجمالي يتحسب تلقائيًا (المقدم + القسط × الشهور) من غير أي تدوير."
+  "notes": "تحديث 4.110: إصلاح خانة القسط الشهري — تقدر تمسح الرقم وتكتبه بإيدك من غير ما يرجع لوحده."
 }
