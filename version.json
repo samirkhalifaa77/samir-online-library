@@ -1,9 +1,9 @@
 {
-  "versionCode": 232,
-  "versionName": "4.108",
+  "versionCode": 233,
+  "versionName": "4.109",
   "apk": "https://github.com/samirkhalifaa77/samir-online-library/releases/latest/download/maktaba-online.apk",
   "size": 968338,
-  "sha256": "93db2aea6fbb082cae52c4023e0d0dcfb48c5092f98c3261897a73205ca45d1a",
+  "sha256": "2e26f87999a7989cef90958aaeaa5c65a256e63e43e34db66f8190cf4a40f9ab",
   "date": "2027-01-02",
-  "notes": "تحديث 4.108: تنظيف حركات فودافون كاش الدخيلة من خانة حسناء مرة واحدة + رجوع فاتورة الكاشير في حسناء."
+  "notes": "تحديث 4.109: كتابة القسط الشهري بإيدك في العقد وفي حاسبة التقسيط، والإجمالي يتحسب تلقائيًا (المقدم + القسط × الشهور) من غير أي تدوير."
 }
